@@ -177,6 +177,15 @@
     <!-- Ana İçerik Alanı -->
     <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
 
+                <!-- ANALİZ SONUCU (Vadeli İşlemler stratejisi: EMA 20/50/200 + MACD 12,26,9 + RSI 14, 1 saat) -->
+        <section id="analysisSection" class="glass-card rounded-2xl p-4 shadow-lg">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Analiz Sonucu</span>
+                <span id="analysisTime" class="text-[10px] text-slate-500">Yükleniyor…</span>
+            </div>
+            <div id="analysisBody" class="text-sm text-slate-400">Analiz hesaplanıyor…</div>
+        </section>
+
         <!-- Genel İlerleme Özeti Şeridi -->
         <section class="glass-card rounded-2xl p-4 shadow-lg">
             <div class="flex items-end justify-between mb-2">
@@ -409,7 +418,14 @@
                         <div style="font-size:12px;font-weight:700;color:#fff">Likit Harita</div>
                         <div id="liqMapTime" style="font-size:10px;color:#94a3b8">yükleniyor…</div>
                     </div>
-                    <canvas id="liqMapCanvas" style="width:100%;height:520px;display:block"></canvas>
+                    <canvas id="liqMapCanvas" style="width:100%;height:520px;display:block;touch-action:pan-y;cursor:crosshair"></canvas>
+                    <div style="margin-top:8px;background:#111827;border:1px solid #1e293b;border-radius:10px;padding:10px 12px">
+                        <div style="display:flex;align-items:center;justify-content:space-between">
+                            <div style="font-size:11px;color:#94a3b8">Dokunduğun seviyeler</div>
+                            <button id="liqPinsClear" onclick="clearLiqPins()" style="display:none;border:1px solid #334155;border-radius:8px;padding:2px 8px;font-size:10px;font-weight:600;background:#1e293b;color:#e2e8f0">Temizle</button>
+                        </div>
+                        <div id="liqPins" style="font-size:12px;color:#cbd5e1;margin-top:4px">Fiyat seviyesini görmek için haritaya dokun (en fazla 5; aynı seviyeye tekrar dokunursan kalkar).</div>
+                    </div>
                     <div style="margin-top:8px;background:#111827;border:1px solid #1e293b;border-radius:10px;padding:10px 12px">
                         <div style="font-size:11px;color:#94a3b8">Görünümde</div>
                         <div id="liqMapTotal" style="font-size:20px;font-weight:700;color:#fff">–</div>
@@ -770,12 +786,73 @@
             c.fillStyle = '#0f172a'; c.font = 'bold 11px system-ui,sans-serif';
             c.fillText(Math.round(d.price).toLocaleString('en-US'), areaW + 4, py);
 
+            // dokunulan seviyeler
+            liqPins.forEach(pp => {
+                const y = yOf(pp);
+                if (y < 0 || y > H) return;
+                c.setLineDash([6, 3]); c.strokeStyle = '#fbbf24'; c.lineWidth = 1.5;
+                c.beginPath(); c.moveTo(0, y); c.lineTo(areaW, y); c.stroke(); c.setLineDash([]);
+                c.fillStyle = '#fbbf24'; c.fillRect(areaW, y - 10, axisW, 20);
+                c.fillStyle = '#0f172a'; c.font = 'bold 11px system-ui,sans-serif'; c.textBaseline = 'middle';
+                c.fillText(Math.round(pp).toLocaleString('en-US'), areaW + 4, y);
+            });
+            renderLiqPins();
+
             document.getElementById('liqMapTotal').textContent = fmtUsd(totL + totS);
             document.getElementById('liqMapLong').textContent = fmtUsd(totL);
             document.getElementById('liqMapShort').textContent = fmtUsd(totS);
             document.getElementById('liqMapTime').textContent = 'şimdi · ' + d.source + (d.err ? ' (' + d.err + ')' : '');
         }
         window.addEventListener('resize', () => { if (liqMapData && document.getElementById('liqMapWrap').style.display !== 'none') drawLiqMap(); });
+
+
+        // ---- Likit haritada dokunulan fiyat seviyeleri ----
+        let liqPins = [];     // mutlak fiyat seviyeleri
+        function liqInfoAt(p) {
+            const d = liqMapData; if (!d) return null;
+            const pr = Math.floor((d.price - d.lo) / d.step);
+            const r = Math.max(0, Math.min(d.rows - 1, Math.floor((p - d.lo) / d.step)));
+            const above = r >= pr;
+            const v = above ? d.shorts[r] : d.longs[r];
+            let cum = 0;
+            if (above) for (let i = pr; i <= r; i++) cum += d.shorts[i];
+            else for (let i = pr - 1; i >= r; i--) cum += d.longs[i];
+            return { above, v, cum, from: d.lo + r * d.step, to: d.lo + (r + 1) * d.step, dist: (p / d.price - 1) * 100 };
+        }
+        function renderLiqPins() {
+            const box = document.getElementById('liqPins'), btn = document.getElementById('liqPinsClear');
+            if (!box) return;
+            btn.style.display = liqPins.length ? '' : 'none';
+            if (!liqPins.length) { box.textContent = 'Fiyat seviyesini görmek için haritaya dokun (en fazla 5; aynı seviyeye tekrar dokunursan kalkar).'; return; }
+            const f = n => Math.round(n).toLocaleString('en-US');
+            box.innerHTML = [...liqPins].sort((a, b) => b - a).map(p => {
+                const i = liqInfoAt(p); if (!i) return '';
+                const col = i.above ? '#f87171' : '#6ee7a0';
+                return `<div style="padding:4px 0;border-top:1px solid #1e293b"><b style="color:#fbbf24;font-size:14px">$${f(p)}</b> <span style="color:#94a3b8">(${i.dist >= 0 ? '+' : ''}${i.dist.toFixed(2)}%)</span><br><span style="color:${col}">${i.above ? 'Short' : 'Long'} tasfiye: ${fmtUsd(i.v)}</span> <span style="color:#94a3b8">· bant $${f(i.from)}–$${f(i.to)} · fiyata kadar kümülatif ${fmtUsd(i.cum)}</span></div>`;
+            }).join('');
+        }
+        function clearLiqPins() { liqPins = []; drawLiqMap(); }
+        function liqCanvasTap(ev) {
+            const d = liqMapData; if (!d) return;
+            const cv = document.getElementById('liqMapCanvas'), rect = cv.getBoundingClientRect();
+            const H = 520, y = (ev.clientY - rect.top) * (H / rect.height);
+            if (y < 0 || y > H) return;
+            const p = d.hi - (y / H) * (d.hi - d.lo);
+            const tol = (d.hi - d.lo) * (10 / H);       // ~10 px
+            const near = liqPins.findIndex(q => Math.abs(q - p) < tol);
+            if (near >= 0) liqPins.splice(near, 1);
+            else { liqPins.push(p); if (liqPins.length > 5) liqPins.shift(); }
+            drawLiqMap();
+        }
+        (function initLiqTap() {
+            const cv = document.getElementById('liqMapCanvas'); let down = null;
+            cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+            cv.addEventListener('pointerup', e => {
+                if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8) liqCanvasTap(e);
+                down = null;
+            });
+            cv.addEventListener('pointercancel', () => { down = null; });
+        })();
 
         function setRadarMode(mode) {
             appState.radarMode = mode;
@@ -1383,6 +1460,212 @@
             ctx.textAlign = 'left';
         }
 
+
+        // ============================================================================
+        // ANALİZ SONUCU — VADELİ İŞLEMLER STRATEJİSİ (1 saat, yalnızca KAPANMIŞ mumlar)
+        // ============================================================================
+        let analysisState = { key: '', t: 0, loading: false };
+
+        function calcRsi(close, len) {
+            const out = new Array(close.length).fill(NaN);
+            if (close.length <= len) return out;
+            let g = 0, l = 0;
+            for (let i = 1; i <= len; i++) { const d = close[i] - close[i - 1]; d >= 0 ? g += d : l -= d; }
+            g /= len; l /= len;
+            out[len] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+            for (let i = len + 1; i < close.length; i++) {
+                const d = close[i] - close[i - 1];
+                g = (g * (len - 1) + Math.max(d, 0)) / len;
+                l = (l * (len - 1) + Math.max(-d, 0)) / len;
+                out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+            }
+            return out;
+        }
+
+        // Onaylı tepe/dip (her iki yanda 'str' mum)
+        function findPivots(cs, str, from, to) {
+            const highs = [], lows = [];
+            for (let i = to - str; i >= Math.max(str, from); i--) {
+                let isH = true, isL = true;
+                for (let k = 1; k <= str; k++) {
+                    if (cs[i].h <= cs[i - k].h || cs[i].h <= cs[i + k].h) isH = false;
+                    if (cs[i].l >= cs[i - k].l || cs[i].l >= cs[i + k].l) isL = false;
+                }
+                if (isH) highs.push(i);
+                if (isL) lows.push(i);
+            }
+            return { highs, lows };   // en yeniden eskiye
+        }
+
+        function analyzeStrategy(cs) {
+            const close = cs.map(c => c.c), n = cs.length - 1, price = close[n];
+            const e20 = calcEma(close, 20), e50 = calcEma(close, 50), e200 = calcEma(close, 200);
+            const mac = calcMacd(close), rsiArr = calcRsi(close, 14);
+            const a = e20[n], b = e50[n], c2 = e200[n], rsi = rsiArr[n];
+            const spread = (Math.max(a, b, c2) - Math.min(a, b, c2)) / price * 100;
+
+            // 1) Trend
+            let trend = a > b && b > c2 ? 'up' : a < b && b < c2 ? 'down' : 'flat';
+            if (spread < 0.3) trend = 'flat';       // EMA'lar iç içe
+            const touch = (e, len) => {
+                let sup = 0, res = 0;
+                for (let i = n - 9; i <= n; i++) {
+                    if (cs[i].l <= e[i] && cs[i].c > e[i]) sup++;
+                    if (cs[i].h >= e[i] && cs[i].c < e[i]) res++;
+                }
+                return sup > res && sup >= 1 ? 'destek' : res > sup && res >= 1 ? 'direnç' : 'belirgin tepki yok';
+            };
+            const reaction20 = touch(e20), reaction50 = touch(e50);
+
+            // 2) MACD
+            const diff = i => mac.macd[i] - mac.signal[i];
+            const dirUp = diff(n) > 0;
+            let k = n;
+            while (k > 1 && (diff(k - 1) > 0) === dirUp) k--;
+            const barsSince = n - k;                 // 0 = son mumda kesişti
+            const freshCross = barsSince <= 3 && k > 1;
+            const histRising = mac.hist[n] > mac.hist[n - 1];   // yukarı büyüyor / aşağı küçülüyor
+            const macdAbove0 = mac.macd[n] > 0;
+            const histGrowing = Math.abs(mac.hist[n]) > Math.abs(mac.hist[n - 1]);
+
+            // 3) RSI + uyumsuzluk
+            const pv = findPivots(cs, 3, n - 80, n);
+            let divergence = null;
+            if (pv.highs.length >= 2) {
+                const [h2, h1] = pv.highs;           // h2 daha yeni
+                if (cs[h2].h > cs[h1].h && rsiArr[h2] < rsiArr[h1]) divergence = 'bearish';
+            }
+            if (!divergence && pv.lows.length >= 2) {
+                const [l2, l1] = pv.lows;
+                if (cs[l2].l < cs[l1].l && rsiArr[l2] > rsiArr[l1]) divergence = 'bullish';
+            }
+
+            // 4) Karar koşulları
+            const longC = {
+                'EMA trendi yükselişi desteklemiyor': trend === 'up',
+                'MACD pozitif kesişim / güçlü pozitif momentum yok': dirUp && (freshCross || (macdAbove0 && histRising)),
+                'RSI 50 üzerinde değil': rsi > 52,
+                'Fiyat EMA 20 ve EMA 50 üzerinde değil': price > a && price > b
+            };
+            const shortC = {
+                'EMA trendi düşüşü desteklemiyor': trend === 'down',
+                'MACD negatif kesişim / güçlü negatif momentum yok': !dirUp && (freshCross || (!macdAbove0 && !histRising)),
+                'RSI 50 altında değil': rsi < 48,
+                'Fiyat EMA 20 ve EMA 50 altında değil': price < a && price < b
+            };
+            const cnt = o => Object.values(o).filter(Boolean).length;
+            let decision = 'BEKLE', reasons = [];
+            if (cnt(longC) === 4) decision = 'LONG';
+            else if (cnt(shortC) === 4) decision = 'SHORT';
+            else {
+                const lc = cnt(longC), sc = cnt(shortC);
+                if (trend === 'flat') reasons.push('EMA çizgileri iç içe / net trend yok');
+                if (Math.abs(rsi - 50) < 2) reasons.push('RSI 50 çevresinde');
+                const src = lc > sc ? longC : sc > lc ? shortC : null;
+                if (src) Object.entries(src).forEach(([m, ok]) => { if (!ok && !reasons.includes(m)) reasons.push(m); });
+                else reasons.push('Göstergeler birbiriyle çelişiyor');
+            }
+
+            // 5) İşlem planı
+            const res = { decision, price, e20: a, e50: b, e200: c2, trend, spread, reaction20, reaction50,
+                macd: mac.macd[n], signal: mac.signal[n], hist: mac.hist[n], dirUp, freshCross, barsSince, macdAbove0, histGrowing,
+                rsi, divergence, reasons, lastClose: cs[n].t, entry: null, stop: null, tp: null, conf: '—', confirm: '', zone: null };
+
+            if (decision !== 'BEKLE') {
+                const long = decision === 'LONG';
+                const cands = (long ? pv.lows : pv.highs).filter(i => long ? cs[i].l < price : cs[i].h > price);
+                if (!cands.length) {
+                    res.decision = 'BEKLE';
+                    res.reasons.push('Stop için uygun son dip/tepe bulunamadı; kesin seviye üretilmedi');
+                } else {
+                    const stop = long ? cs[cands[0]].l : cs[cands[0]].h;
+                    const risk = Math.abs(price - stop), riskPct = risk / price * 100;
+                    if (riskPct > 3) {
+                        res.decision = 'BEKLE';
+                        res.reasons.push(`Stop mesafesi çok uzak (%${riskPct.toFixed(2)}) — risk/ödül yetersiz`);
+                    } else if (riskPct < 0.1) {
+                        res.decision = 'BEKLE';
+                        res.reasons.push('Stop fiyata çok yakın — anlamlı bir risk/ödül kurulamıyor');
+                    } else {
+                        res.entry = price; res.stop = stop; res.riskPct = riskPct;
+                        res.tp = long ? price + 2 * risk : price - 2 * risk;
+                        res.zone = long ? [Math.min(a, price), price] : [price, Math.max(a, price)];
+                        let score = 0;
+                        if (freshCross) score++;
+                        if (histGrowing) score++;
+                        if (long ? macdAbove0 : !macdAbove0) score++;
+                        if (long ? rsi < 70 : rsi > 30) score++;
+                        if (spread > 0.6) score++;
+                        if ((long && divergence === 'bearish') || (!long && divergence === 'bullish')) score--;
+                        res.conf = score >= 4 ? 'Yüksek' : score >= 2 ? 'Orta' : 'Düşük';
+                        const lastH = cs[n].h, lastL = cs[n].l;
+                        res.confirm = long
+                            ? `Sonraki 1s mumun EMA 20 (${formatPrice(a)}) üzerinde kapanması ve son mum tepesinin (${formatPrice(lastH)}) aşılması`
+                            : `Sonraki 1s mumun EMA 20 (${formatPrice(a)}) altında kapanması ve son mum dibinin (${formatPrice(lastL)}) kırılması`;
+                    }
+                }
+            }
+            if (res.decision === 'BEKLE') res.conf = 'Düşük';
+            return res;
+        }
+
+        function renderAnalysis(r, symbol) {
+            const col = r.decision === 'LONG' ? '#34d399' : r.decision === 'SHORT' ? '#f87171' : '#fbbf24';
+            const fp = formatPrice;
+            const row = (k, v, c) => `<div class="flex items-center justify-between py-1.5 border-b border-slate-800/70"><span class="text-[11px] font-semibold text-slate-400">${k}</span><span class="text-sm font-bold" style="color:${c || '#e2e8f0'}">${v}</span></div>`;
+            const confCol = r.conf === 'Yüksek' ? '#34d399' : r.conf === 'Orta' ? '#fbbf24' : '#f87171';
+            const trendTxt = r.trend === 'up' ? 'Yükseliş (EMA 20 > 50 > 200)' : r.trend === 'down' ? 'Düşüş (EMA 20 < 50 < 200)' : 'Yatay / belirsiz (EMA\'lar iç içe veya sıralı değil)';
+            const pos = (e, name) => `${name} ${fp(e)} — fiyat ${r.price > e ? 'üzerinde' : 'altında'}`;
+            const macdTxt = `${r.dirUp ? 'Mavi çizgi turuncunun üzerinde (pozitif)' : 'Mavi çizgi turuncunun altında (negatif)'}; ${r.freshCross ? 'yeni kesişim (' + (r.barsSince === 0 ? 'son mum' : r.barsSince + ' mum önce') + ')' : 'eski kesişim (' + r.barsSince + ' mum önce)'}; sıfır çizgisinin ${r.macdAbove0 ? 'üzerinde' : 'altında'}; histogram ${r.histGrowing ? 'büyüyor' : 'küçülüyor'}`;
+            const rsiTxt = `${r.rsi.toFixed(1)} — ` + (r.rsi > 70 ? 'aşırı alım bölgesi' : r.rsi < 30 ? 'aşırı satım bölgesi' : r.rsi > 50 ? 'yükseliş momentumu lehine' : r.rsi < 50 ? 'düşüş momentumu lehine' : 'nötr') + (r.divergence === 'bearish' ? '; negatif uyumsuzluk (fiyat yeni tepe, RSI düşük tepe)' : r.divergence === 'bullish' ? '; pozitif uyumsuzluk (fiyat yeni dip, RSI yüksek dip)' : '; belirgin uyumsuzluk yok');
+            const li = t => `<li style="margin-top:4px">${t}</li>`;
+            let h = row('ZAMAN DİLİMİ', '1 Saat') +
+                row('GENEL KARAR', r.decision, col) +
+                row('GİRİŞ FİYATI', r.entry ? fp(r.entry) : '—') +
+                row('STOP-LOSS', r.stop ? fp(r.stop) : '—', r.stop ? '#f87171' : '') +
+                row('TAKE-PROFIT', r.tp ? fp(r.tp) : '—', r.tp ? '#34d399' : '') +
+                row('SİNYAL GÜVENİ', r.conf, confCol);
+            if (r.decision === 'BEKLE') {
+                h += `<div class="mt-2 text-[11px] text-slate-400"><b style="color:#fbbf24">Neden BEKLE:</b><ul style="margin:2px 0 0 14px;list-style:disc">${r.reasons.map(li).join('')}</ul></div>`;
+            } else {
+                h += `<div class="mt-2 text-[11px] text-slate-400">Giriş bölgesi: <b class="text-slate-200">${fp(r.zone[0])} – ${fp(r.zone[1])}</b> · Stop mesafesi: %${r.riskPct.toFixed(2)} · TP = 1:2 risk/ödül<br>Beklenen teyit: ${r.confirm}</div>`;
+            }
+            h += `<details class="mt-2 text-[11px] text-slate-400"><summary class="cursor-pointer font-semibold text-emerald-400">Gösterge ayrıntıları</summary>
+                <ul style="margin:4px 0 0 14px;list-style:disc">
+                  ${li('<b>Trend:</b> ' + trendTxt)}
+                  ${li('<b>Fiyat:</b> ' + fp(r.price) + ' · ' + pos(r.e20, 'EMA 20') + ' (' + r.reaction20 + ')')}
+                  ${li(pos(r.e50, 'EMA 50') + ' (' + r.reaction50 + ')')}
+                  ${li(pos(r.e200, 'EMA 200'))}
+                  ${li('<b>MACD (12,26,9):</b> ' + macdTxt)}
+                  ${li('<b>RSI (14):</b> ' + rsiTxt)}
+                </ul>
+                <p style="margin-top:6px">Yalnızca kapanmış 1 saatlik mumlar kullanıldı (son kapanış: ${new Date(r.lastClose).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}). Stop-loss, son onaylı dip/tepeden alınır. Teknik göstergeler geçmiş veriye dayanır, geleceği garanti etmez; yatırım tavsiyesi değildir.</p>
+              </details>`;
+            document.getElementById('analysisBody').innerHTML = h;
+            document.getElementById('analysisTime').textContent = `${symbol} · 1s · ${new Date().toLocaleTimeString('tr-TR')}`;
+        }
+
+        async function loadAnalysis(force) {
+            const symbol = chartCfg.symbol;
+            if (analysisState.loading) return;
+            if (!force && analysisState.key === symbol && Date.now() - analysisState.t < 30000) return;
+            analysisState.loading = true;
+            try {
+                const res = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=1h&limit=1000`);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const now = Date.now();
+                const cs = (await res.json()).filter(r => r[6] < now).map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] }));
+                if (cs.length < 250) throw new Error('Yetersiz veri');
+                renderAnalysis(analyzeStrategy(cs), symbol);
+            } catch (err) {
+                console.error('Analiz hesaplanamadı:', err);
+                document.getElementById('analysisBody').textContent = 'Analiz verisi alınamadı. Eksik veriyle kesin işlem seviyesi üretilmedi.';
+            } finally {
+                analysisState.loading = false; analysisState.key = symbol; analysisState.t = Date.now();
+            }
+        }
+        setInterval(() => loadAnalysis(), 60000);
+
         function setChartStatus(msg) {
             document.getElementById('chartStatus').textContent = msg;
         }
@@ -1399,6 +1682,7 @@
                 if (!Array.isArray(raw) || !raw.length) throw new Error('Veri yok');
                 candles = raw.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] }));
                 computeIndicators();
+                loadAnalysis();
                 const note = chartCfg.fib && !ind.fib.length ? ' · Fib için veri yetersiz, daha büyük zaman dilimi seçin' : '';
                 setChartStatus(`${symbol} · ${interval} · ${new Date().toLocaleTimeString('tr-TR')}${note}`);
                 drawPriceChart();
