@@ -207,7 +207,7 @@
         </section>
 
         <!-- SEKMELER (TABS) -->
-        <nav style="grid-template-columns:repeat(5,minmax(0,1fr))" class="grid gap-1.5 p-1 bg-slate-900/90 border border-slate-800 rounded-2xl">
+        <nav style="grid-template-columns:repeat(6,minmax(0,1fr))" class="grid gap-1.5 p-1 bg-slate-900/90 border border-slate-800 rounded-2xl">
             <button onclick="switchTab('focus')" id="tab-focus" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all bg-emerald-500 text-slate-950 shadow-sm">
                 Sıradaki İşlem
             </button>
@@ -222,6 +222,9 @@
             </button>
             <button onclick="switchTab('radar')" id="tab-radar" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white">
                 Radar
+            </button>
+            <button onclick="switchTab('flow')" id="tab-flow" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white">
+                Yön
             </button>
         </nav>
 
@@ -438,6 +441,9 @@
             <a id="radarOpenLink" href="https://whaleradar.com/watch?m=btc&layout=focus" target="_blank" rel="noopener" class="block w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-center text-xs font-semibold text-emerald-400">Canlı ekran boşsa yeni sayfada aç ↗</a>
         </div>
 
+            <div id="view-flow" class="hidden space-y-3">
+            <div id="flowBody" class="text-sm text-slate-400">Yükleniyor…</div>
+        </div>
     </main>
 
     <!-- Ayarlar & Başlangıç Tarihi Modalı -->
@@ -609,7 +615,7 @@
         // Sekme Değiştirme
         function switchTab(tabName) {
             currentTab = tabName;
-            ['focus', 'all', 'stats', 'liq', 'radar'].forEach(t => {
+            ['focus', 'all', 'stats', 'liq', 'radar', 'flow'].forEach(t => {
                 const btn = document.getElementById(`tab-${t}`);
                 const view = document.getElementById(`view-${t}`);
                 if (t === tabName) {
@@ -623,6 +629,7 @@
 
             // Radar yalnızca sekme açıldığında yüklenir
             if (tabName === 'radar') showRadar();
+            if (tabName === 'flow') flowStart();
 
             if (tabName === 'stats') {
                 setTimeout(drawGrowthChart, 50);
@@ -1698,6 +1705,126 @@
             }
         }
         setInterval(() => loadAnalysis(), 60000);
+
+
+        // ===== YÖN ŞEMASI (canlı): 4s yön > 1s onay > 15dk giriş > harita/radar > para =====
+        const FL = { whale: 'N', pos: null, lev: 5, data: null, busy: false, t: 0 };
+        try { const o = JSON.parse(localStorage.getItem('flowState') || '{}'); FL.whale = o.whale || 'N'; FL.pos = o.pos || null; FL.lev = o.lev || 5; } catch (e) { }
+        function flSave() { try { localStorage.setItem('flowState', JSON.stringify({ whale: FL.whale, pos: FL.pos, lev: FL.lev })); } catch (e) { } }
+        function flowStart() { flowRefresh(); if (!liqMapData && !liqMapLoading) loadLiqMap(); }
+        setInterval(() => { if (currentTab === 'flow') flowRefresh(); }, 30000);
+
+        async function flTf(sym, iv) {
+            const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=${iv}&limit=800`);
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const j = await r.json(), now = Date.now();
+            const cs = j.filter(x => x[6] < now).map(x => ({ o: +x[1], h: +x[2], l: +x[3], c: +x[4] }));
+            const cl = cs.map(c => c.c);
+            return { cs, live: +j[j.length - 1][4], e20: calcEma(cl, 20), e50: calcEma(cl, 50), e200: calcEma(cl, 200), mac: calcMacd(cl), rsi: calcRsi(cl, 14) };
+        }
+        async function flowRefresh() {
+            if (FL.busy || Date.now() - FL.t < 10000) { flowRender(); return; }
+            FL.busy = true;
+            try {
+                const sym = chartCfg.symbol;
+                const [h4, h1, m15] = await Promise.all([flTf(sym, '4h'), flTf(sym, '1h'), flTf(sym, '15m')]);
+                FL.data = { sym, h4, h1, m15 }; FL.t = Date.now();
+            } catch (e) { console.error(e); FL.data = null; document.getElementById('flowBody').textContent = 'Veri alınamadı, 30 sn sonra tekrar denenecek.'; FL.busy = false; return; }
+            FL.busy = false; flowRender();
+        }
+        function flWhale(v) { FL.whale = v; flSave(); flowRender(); }
+        function flLev(v) { FL.lev = Math.max(1, +v || 1); flSave(); flowRender(); }
+        function flEnter(side, entry, stop) { FL.pos = { side, entry, stop, t: Date.now() }; flSave(); flowRender(); }
+        function flClose() { FL.pos = null; flSave(); flowRender(); }
+
+        function flowEval(D) {
+            const f = formatPrice, steps = [];
+            const P = D.m15.live, L = ({ LONG: 1, SHORT: -1 });
+            // 1) 4s genel yön
+            const a = D.h4, n = a.cs.length - 1, pv = findPivots(a.cs, 3, n - 120, n);
+            const hh = pv.highs.length >= 2 && pv.lows.length >= 2 && a.cs[pv.highs[0]].h > a.cs[pv.highs[1]].h && a.cs[pv.lows[0]].l > a.cs[pv.lows[1]].l;
+            const ll = pv.highs.length >= 2 && pv.lows.length >= 2 && a.cs[pv.highs[0]].h < a.cs[pv.highs[1]].h && a.cs[pv.lows[0]].l < a.cs[pv.lows[1]].l;
+            const up = [P > a.e200[n], a.e20[n] > a.e50[n], hh], dn = [P < a.e200[n], a.e20[n] < a.e50[n], ll];
+            const dir = up.every(Boolean) ? 'LONG' : dn.every(Boolean) ? 'SHORT' : null;
+            const sh = dir === 'SHORT' || (!dir && dn.filter(Boolean).length > up.filter(Boolean).length) ? dn : up, isS = sh === dn;
+            steps.push({ t: '1 · 4 SAAT · GENEL YÖN', ok: !!dir, head: dir || 'Net yön yok', chk: [
+                [`Fiyat uzun çizginin (EMA200) ${isS ? 'altında' : 'üstünde'}`, sh[0]], [`Kısa çizgi (EMA20) ortanın (EMA50) ${isS ? 'altında' : 'üstünde'}`, sh[1]], [`Tepe ve dipler ${isS ? 'düşüyor' : 'yükseliyor'}`, sh[2]]] });
+            if (!dir) return { steps, dir };
+            // 2) 1s yön kontrolü
+            const b = D.h1, m = b.cs.length - 1, s = L[dir], r = b.rsi[m], mc = b.mac;
+            const c2 = [dir === 'LONG' ? (P > b.e20[m] && P > b.e50[m] && P > b.e200[m]) : (P < b.e20[m] && P < b.e50[m] && P < b.e200[m]),
+                s * mc.hist[m] > 0 && s * (mc.macd[m] - mc.macd[m - 1]) > 0, dir === 'LONG' ? (r >= 52 && r <= 68) : (r >= 32 && r <= 48)];
+            steps.push({ t: '2 · 1 SAAT · YÖN KONTROL', ok: c2.every(Boolean), head: c2.every(Boolean) ? dir + ' HAZIRLIK' : 'Göstergeler çelişiyor', chk: [
+                [`Fiyat çizgilerin ${dir === 'LONG' ? 'üstünde' : 'altında'}`, c2[0]], [`MACD ${dir === 'LONG' ? 'yeşil ve yukarı' : 'kırmızı ve aşağı'}`, c2[1]], [`RSI ${dir === 'LONG' ? '52–68' : '32–48'} (şu an ${r.toFixed(1)})`, c2[2]]] });
+            if (!c2.every(Boolean)) return { steps, dir };
+            // 3) 15dk giriş
+            const c = D.m15, k = c.cs.length - 1, lc = c.cs[k], pc = c.cs[k - 1];
+            let touch = false;
+            for (let i = k - 4; i <= k; i++) touch = touch || (dir === 'LONG' ? c.cs[i].l <= c.e20[i] : c.cs[i].h >= c.e20[i]);
+            const c3 = [touch && (dir === 'LONG' ? lc.c > c.e50[k] : lc.c < c.e50[k]), dir === 'LONG' ? lc.c > lc.o : lc.c < lc.o, dir === 'LONG' ? lc.c > pc.h : lc.c < pc.l];
+            steps.push({ t: '3 · 15 DAKİKA · GİRİŞİ BEKLE', ok: c3.every(Boolean), head: c3.every(Boolean) ? dir + ' ADAYI' : 'Mum güçlü kapanmadı', chk: [
+                ['Fiyat çizgilere (EMA20) geri geldi ve tuttu', c3[0]], [`Son mum ${dir === 'LONG' ? 'yeşil' : 'kırmızı'}`, c3[1]], [`Önceki mumun ${dir === 'LONG' ? 'tepesinden yukarı' : 'dibinden aşağı'} kapandı`, c3[2]]] });
+            if (!c3.every(Boolean)) return { steps, dir };
+            // 4) Radar + harita
+            const d = liqMapData; let c4 = [false, false, whaleOk()], near = null, far = null;
+            if (d && d.longs && d.shorts) {
+                const mxL = Math.max(...d.longs), mxS = Math.max(...d.shorts), px = r => d.lo + (r + .5) * d.step;
+                const rowsL = [], rowsS = [];
+                for (let r = 0; r < d.rows; r++) { if (d.longs[r] >= .5 * mxL && px(r) < P) rowsL.push(px(r)); if (d.shorts[r] >= .5 * mxS && px(r) > P) rowsS.push(px(r)); }
+                const below = rowsL.length ? Math.max(...rowsL) : null, above = rowsS.length ? Math.min(...rowsS) : null;
+                const low24 = Math.min(...c.cs.slice(-96).map(x => x.l)), high24 = Math.max(...c.cs.slice(-96).map(x => x.h));
+                if (dir === 'LONG') { near = below; far = above; c4[0] = below !== null && (P / below - 1) < .03 && low24 <= below * 1.003; c4[1] = above !== null && (above / P - 1) >= .007; }
+                else { near = above; far = below; c4[0] = above !== null && (above / P - 1) < .03 && high24 >= above * .997; c4[1] = below !== null && (P / below - 1) >= .007; }
+            }
+            const wl = { N: 'nötr', L: 'long', S: 'short' }[FL.whale];
+            steps.push({ t: '4 · RADAR + HARİTA · ÖNÜ AÇIK MI?', ok: c4.every(Boolean), head: !d ? 'Harita yükleniyor' : c4.every(Boolean) ? 'Önü açık' : 'Hareket alanı dar / teyit yok', chk: [
+                [`Arkadaki yoğun bölgeye dokundu ve döndü${near ? ' (' + f(near) + ')' : ''}`, c4[0]], [`Önünde hedef bölge var${far ? ' (' + f(far) + ')' : ''} · en az %0,7`, c4[1]], [`Balina akışı ters değil (${wl})`, c4[2]]], whale: true });
+            if (!c4.every(Boolean)) return { steps, dir };
+            // 5) Para kontrolü
+            const b1 = D.h1, m1 = b1.cs.length - 1, pv1 = findPivots(b1.cs, 5, m1 - 400, m1);
+            let atr = 0; for (let i = m1 - 13; i <= m1; i++) atr += Math.max(b1.cs[i].h - b1.cs[i].l, Math.abs(b1.cs[i].h - b1.cs[i - 1].c), Math.abs(b1.cs[i].l - b1.cs[i - 1].c)); atr /= 14;
+            const si = (dir === 'LONG' ? pv1.lows.filter(i => b1.cs[i].l < P) : pv1.highs.filter(i => b1.cs[i].h > P))[0];
+            const stop = si === undefined ? null : (dir === 'LONG' ? b1.cs[si].l - .25 * atr : b1.cs[si].h + .25 * atr);
+            const sd = stop ? Math.abs(P - stop) / P * 100 : null, ld = 100 / FL.lev - .5;
+            const c5 = [FL.lev <= 5, stop !== null, sd !== null && sd <= ld / 2];
+            steps.push({ t: '5 · PARA KONTROLÜ', ok: c5.every(Boolean), head: c5.every(Boolean) ? 'Boyut uygun' : 'Plan uygun değil', lev: true, chk: [
+                ['Kaldıraç düşük (en çok 5x)', c5[0]], [`Çıkış planı belli${stop ? ' · SL ' + f(stop) + ' (%' + sd.toFixed(2).replace('.', ',') + ')' : ''}`, c5[1]], [`Zorunlu kapanış fiyatı uzakta (≈%${ld.toFixed(1).replace('.', ',')}), SL bunun yarısından yakın`, c5[2]]] });
+            return { steps, dir, stop, open: c5.every(Boolean) };
+            function whaleOk() { return !(FL.whale === (dir === 'LONG' ? 'S' : 'L')); }
+        }
+
+        function flowRender() {
+            const D = FL.data, box = document.getElementById('flowBody'); if (!D) return;
+            const R = flowEval(D), f = formatPrice, P = D.m15.live;
+            const col = x => x === 'LONG' ? '#34d399' : x === 'SHORT' ? '#f87171' : '#fbbf24';
+            const bt = (v, l) => `<button onclick="flWhale('${v}')" style="flex:1;padding:5px;border-radius:8px;font-size:11px;font-weight:600;border:1px solid ${FL.whale === v ? '#34d399' : '#334155'};background:${FL.whale === v ? '#064e3b' : '#1e293b'};color:#e2e8f0">${l}</button>`;
+            let h = `<div class="glass-card rounded-2xl p-4"><div class="flex justify-between text-[11px] text-slate-500"><span>${D.sym} · canlı ${f(P)}</span><span>${new Date(FL.t).toLocaleTimeString('tr-TR')}</span></div>`;
+            const last = R.steps.length - 1, open = R.open === true;
+            R.steps.forEach((st, i) => {
+                const c = st.ok ? '#34d399' : '#f87171';
+                h += `<div style="margin-top:10px;border:1px solid ${c}55;border-radius:12px;padding:10px"><div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8"><b>${st.t}</b><b style="color:${c}">${st.head}</b></div>` +
+                    st.chk.map(x => `<div style="font-size:12px;margin-top:3px;color:${x[1] ? '#cbd5e1' : '#94a3b8'}"><span style="color:${x[1] ? '#34d399' : '#f87171'}">${x[1] ? '✓' : '✗'}</span> ${x[0]}</div>`).join('') +
+                    (st.whale ? `<div style="display:flex;gap:6px;margin-top:8px">${bt('L', 'Balina long')}${bt('N', 'Nötr')}${bt('S', 'Balina short')}</div><div style="font-size:10px;color:#64748b;margin-top:3px">Balina radarı dış siteden geldiği için Radar sekmesine bakıp elle seç.</div>` : '') +
+                    (st.lev ? `<div style="margin-top:8px;font-size:12px;color:#cbd5e1">Kaldıraç: <input type="number" min="1" value="${FL.lev}" onchange="flLev(this.value)" style="width:56px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#e2e8f0;padding:2px 6px"> x</div>` : '') + `</div>`;
+            });
+            const rest = 5 - R.steps.length; if (rest > 0) h += `<div style="margin-top:8px;font-size:11px;color:#64748b;text-align:center">Sonraki ${rest} adım, önceki adım geçilince açılır</div>`;
+            const why = !R.dir ? 'Net yön yok' : R.steps[last].head;
+            h += `<div style="margin-top:12px;text-align:center;padding:12px;border-radius:12px;border:1px solid ${open ? col(R.dir) : '#fbbf24'};color:${open ? col(R.dir) : '#fbbf24'};font-weight:700;font-size:16px">${open ? 'İŞLEM AÇ · ' + R.dir : 'BEKLE'}<div style="font-weight:400;font-size:11px;color:#94a3b8;margin-top:2px">${open ? 'SL ' + f(R.stop) + ' · küçük pozisyonla' : why}</div></div>`;
+            if (open && !FL.pos) h += `<button onclick="flEnter('${R.dir}',${P},${R.stop})" style="margin-top:8px;width:100%;padding:8px;border-radius:10px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;font-size:12px;font-weight:600">İşleme girdim, takip et</button>`;
+            h += '</div>';
+            if (FL.pos) {
+                const q = FL.pos, s = q.side === 'LONG' ? 1 : -1, b = D.h1, m = b.cs.length - 1, pnl = (P / q.entry - 1) * 100 * s;
+                const side = s * (b.cs[m].c - b.e50[m]) > 0, mac = s * b.mac.hist[m] > 0, hit = s * (P - q.stop) <= 0;
+                const exit = hit || (!side && !mac), c = exit ? '#fbbf24' : '#34d399';
+                h += `<div class="glass-card rounded-2xl p-4"><div style="display:flex;justify-content:space-between;font-size:12px"><b style="color:${col(q.side)}">Açık işlem · ${q.side}</b><b style="color:${pnl >= 0 ? '#34d399' : '#f87171'}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2).replace('.', ',')}%</b></div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:4px">Giriş ${f(q.entry)} · SL ${f(q.stop)}</div>
+                <div style="font-size:12px;margin-top:6px;color:#cbd5e1"><span style="color:${side ? '#34d399' : '#f87171'}">${side ? '✓' : '✗'}</span> 1s kapanış çizgilerin ${q.side === 'LONG' ? 'üstünde' : 'altında'}<br><span style="color:${mac ? '#34d399' : '#f87171'}">${mac ? '✓' : '✗'}</span> MACD aynı yönde</div>
+                <div style="margin-top:8px;text-align:center;padding:8px;border-radius:10px;border:1px solid ${c};color:${c};font-weight:700">${exit ? 'MANUEL ÇIKIŞ · ' + (hit ? 'stop seviyesine ulaştı' : 'çizgiler diğer tarafa geçti') : 'PLANI KORU VE TAKİP ET'}</div>
+                <button onclick="flClose()" style="margin-top:8px;width:100%;padding:6px;border-radius:10px;background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:11px">İşlemi kapat / takibi bırak</button></div>`;
+            }
+            h += `<p class="text-[10px] text-slate-500 px-1">Kapanmış mumlar kullanılır; 30 sn'de bir yenilenir. Yatırım tavsiyesi değildir.</p>`;
+            box.innerHTML = h;
+        }
 
         function setChartStatus(msg) {
             document.getElementById('chartStatus').textContent = msg;
