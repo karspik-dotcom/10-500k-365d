@@ -150,6 +150,26 @@
     </header>
 
     <!-- Fiyat Grafiği ve İndikatörler -->
+        <!-- KULLANICI & POZİSYON YÖNETİMİ -->
+        <section id="posSection" class="glass-card rounded-2xl p-3 shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Aktif Pozisyonlar</span>
+                <button onclick="posTogglePanel()" class="px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-emerald-400">Yönet</button>
+            </div>
+            <div id="posList" class="text-xs"></div>
+            <div id="posPanel" class="hidden mt-3 pt-3 border-t border-slate-800" style="display:none">
+                <div style="display:flex;gap:6px"><select id="posUser" onchange="posSetUser(this.value)" style="flex:1;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:6px 8px;font-size:12px"></select>
+                    <input id="posNewUser" maxlength="20" placeholder="Yeni kullanıcı adı" style="flex:1;min-width:0;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:6px 8px;font-size:12px">
+                    <button onclick="posAddUser()" style="background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:6px 8px;font-size:12px;font-weight:600">Ekle</button></div>
+                <div style="display:flex;gap:6px;margin-top:8px">
+                    <button id="posLong" onclick="posSide('LONG')" style="flex:1;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:6px 8px;font-size:12px;font-weight:700">Long</button>
+                    <button id="posShort" onclick="posSide('SHORT')" style="flex:1;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:6px 8px;font-size:12px;font-weight:700">Short</button>
+                    <input id="posEntry" type="number" step="any" min="0" inputmode="decimal" placeholder="Entry fiyatı" style="flex:2;min-width:0;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:6px 8px;font-size:12px">
+                    <button onclick="posOpen()" style="background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:6px 8px;font-size:12px;font-weight:700;color:#34d399">Aç</button></div>
+                <div id="posMsg" class="text-[11px] mt-2" style="color:#fbbf24"></div>
+            </div>
+        </section>
+
     <section id="chartSection" class="bg-slate-950 border-b border-slate-800/80 px-2 py-2.5">
         <div class="max-w-lg mx-auto space-y-2">
             <div class="flex items-center gap-1.5">
@@ -1825,6 +1845,48 @@
             h += `<p class="text-[10px] text-slate-500 px-1">Kapanmış mumlar kullanılır; 30 sn'de bir yenilenir. Yatırım tavsiyesi değildir.</p>`;
             box.innerHTML = h;
         }
+
+
+        // ===== KULLANICI & POZİSYON YÖNETİMİ (bu cihazın tarayıcısında saklanır) =====
+        const PM = { users: [], cur: '', pos: [], side: 'LONG' };
+        try { Object.assign(PM, JSON.parse(localStorage.getItem('posMgmt') || '{}')); } catch (e) { }
+        const pmSave = () => { try { localStorage.setItem('posMgmt', JSON.stringify({ users: PM.users, cur: PM.cur, pos: PM.pos })); } catch (e) { } };
+        const pmEsc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const pmMsg = t => { document.getElementById('posMsg').textContent = t || ''; };
+        function posTogglePanel() { const el = document.getElementById('posPanel'); el.style.display = el.style.display === 'none' ? 'block' : 'none'; posRender(); }
+        function posSetUser(v) { PM.cur = v; pmSave(); pmMsg(''); posRender(); }
+        function posSide(v) { PM.side = v; posRender(); }
+        function posAddUser() {
+            const inp = document.getElementById('posNewUser'), name = inp.value.trim().replace(/\s+/g, ' ');
+            if (!name) return pmMsg('Kullanıcı adı boş olamaz.');
+            if (PM.users.some(u => u.toLowerCase() === name.toLowerCase())) return pmMsg('Bu kullanıcı zaten var.');
+            PM.users.push(name); PM.cur = name; inp.value = ''; pmMsg(''); pmSave(); posRender();
+        }
+        function posOpen() {
+            if (!PM.cur) return pmMsg('Önce bir kullanıcı ekle veya seç.');
+            const entry = parseFloat(document.getElementById('posEntry').value);
+            if (!(entry > 0)) return pmMsg('Geçerli bir entry fiyatı gir.');
+            PM.pos.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), user: PM.cur, side: PM.side, entry, t: Date.now() });
+            document.getElementById('posEntry').value = ''; pmMsg(''); pmSave(); posRender();
+        }
+        function posClose(id) {
+            const q = PM.pos.find(x => x.id === id);
+            if (!q || q.user !== PM.cur) return pmMsg('Yalnızca kendi pozisyonunu kapatabilirsin.');
+            PM.pos = PM.pos.filter(x => x.id !== id); pmSave(); posRender();
+        }
+        function posRender() {
+            const col = x => x === 'LONG' ? '#34d399' : '#f87171';
+            const sel = document.getElementById('posUser');
+            sel.innerHTML = PM.users.length ? PM.users.map(u => `<option value="${pmEsc(u)}"${u === PM.cur ? ' selected' : ''}>${pmEsc(u)}</option>`).join('') : '<option value="">Kullanıcı yok</option>';
+            ['LONG', 'SHORT'].forEach(v => { const b = document.getElementById(v === 'LONG' ? 'posLong' : 'posShort'); b.style.borderColor = PM.side === v ? col(v) : '#334155'; b.style.color = PM.side === v ? col(v) : '#94a3b8'; });
+            const L = document.getElementById('posList');
+            if (!PM.pos.length) { L.innerHTML = '<div class="text-slate-500">Aktif pozisyon yok.</div>'; return; }
+            L.innerHTML = [...PM.pos].sort((a, b) => b.t - a.t).map(q => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #1e293b">
+                <div style="flex:1;min-width:0"><b style="color:#e2e8f0">${pmEsc(q.user)}</b> <b style="color:${col(q.side)}">${q.side}</b><br>
+                <span style="color:#94a3b8">${new Date(q.t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · Entry ${formatPrice(q.entry)}</span></div>
+                ${q.user === PM.cur ? `<button onclick="posClose('${q.id}')" style="padding:4px 10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fbbf24;font-size:11px;font-weight:600">Kapat</button>` : ''}</div>`).join('');
+        }
+        posRender();
 
         function setChartStatus(msg) {
             document.getElementById('chartStatus').textContent = msg;
