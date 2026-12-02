@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="500K Planı">
-    <meta name="theme-color" content="#090d16">
+    <meta name="theme-color" content="#000000">
     
     <!-- Dinamik SVG Uygulama İkonu (iOS Ana Ekran İçin) -->
     <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230f172a'/><path d='M35 125 L70 90 L100 105 L145 45' fill='none' stroke='%2310b981' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/><circle cx='145' cy='45' r='10' fill='%2334d399'/><text x='90' y='158' font-family='sans-serif' font-size='22' font-weight='bold' fill='%23f8fafc' text-anchor='middle'>500K PLAN</text></svg>">
@@ -113,6 +113,108 @@
         #view-liq input{font-size:16px}
         @media(max-width:360px){#view-liq .fields{grid-template-columns:1fr}#view-liq .field.full{grid-column:auto}.tab-btn{font-size:10px}}
     </style>
+<style id="zen-oled">
+:root{color-scheme:dark}
+html,body{background:#000!important}
+body{color:#fff;padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+::selection{background:#ffffff33;color:#fff}
+/* yüzeyler */
+[class*="bg-slate-9"],[class*="090d16"]{background:#000!important}
+[class*="bg-slate-8"]{background:#0d0d0d!important}
+[class*="bg-gradient"]{background-image:none!important}
+[class*="border-slate"]{border-color:#232323!important}
+[class*="border-emerald"]{border-color:#333!important}
+[class*="bg-emerald"]{background:transparent!important}
+[class~="bg-emerald-500"]{background:#fff!important;color:#000!important;border-color:#fff!important}
+[class*="text-emerald"],[class*="text-teal"]{color:#fff!important}
+[class*="text-slate-4"],[class*="text-slate-5"]{color:#7a7a7a!important}
+[class*="text-slate-1"],[class*="text-slate-2"],[class*="text-slate-3"]{color:#d4d4d4!important}
+[class*="rounded-"]{border-radius:0!important}
+[class*="shadow"]{box-shadow:none!important}
+.glass-card{background:transparent!important;border:0!important;border-top:1px solid #1c1c1c!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+[style*="#0f172a"]{background:#000!important}
+[style*="#1e293b"]{background:#0d0d0d!important}
+[style*="#334155"]{border-color:#2a2a2a!important}
+[style*="background:#064e3b"]{background:#161616!important}
+.animate-pulse{border-radius:50%!important;background:#fff!important}
+button[class*="w-7"][class*="h-7"]{border-radius:50%!important}
+button.animate-pop{background:#fff!important;border-color:#fff!important;color:#000!important}
+/* üst */
+#pwaBanner{background:#000!important;border-bottom:1px solid #1c1c1c!important}
+header{background:#000!important;border-bottom:1px solid #1c1c1c!important;backdrop-filter:none!important}
+/* odak */
+#chartSection{background:#000!important;border:0!important;padding:0!important}
+#chart-symbol{background:transparent!important;border:0!important;border-bottom:1px solid #2a2a2a!important;border-radius:0!important;font-weight:700!important;max-width:104px}
+#chart-interval{display:none!important}
+#ivChips{display:flex;gap:22px;align-items:center;margin-left:auto;padding-right:2px}
+#ivChips button{background:none!important;border:0!important;border-bottom:1px solid transparent!important;color:#6b6b6b!important;font-size:12px;padding:6px 0;border-radius:0!important}
+#ivChips button.on{color:#fff!important;border-bottom-color:#fff!important}
+#heroActiveCard{background:#000!important;border:0!important;border-top:1px solid #1c1c1c!important;padding-left:0!important;padding-right:0!important}
+#heroTargetBalance{font-weight:400!important;letter-spacing:-.05em!important;font-size:56px!important;line-height:1}
+#summaryProgressBar{background:#fff!important}
+/* alt sekme çubuğu */
+#mainNav{position:fixed!important;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:32rem;z-index:40;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;padding:6px 6px calc(10px + env(safe-area-inset-bottom))!important;background:#000!important;border:0!important;border-top:1px solid #1c1c1c!important}
+.tab-btn{font-size:9.5px!important;line-height:1.15;min-height:36px;display:flex!important;align-items:center;justify-content:center;text-align:center;color:#6b6b6b;padding:6px 2px!important;background:transparent!important;border-bottom:1px solid transparent!important;font-weight:500!important}
+.tab-btn.on{color:#fff!important;border-bottom-color:#fff!important}
+/* likidasyon */
+#view-liq{--bg:#000;--panel:#000;--panel2:#000;--line:#222;--text:#fff;--muted:#7a7a7a;--blue:#fff;--green:#22c55e;--red:#ef4444;--gold:#fff;--input:#000}
+#view-liq .card{background:none!important;border:0!important;border-top:1px solid #1c1c1c!important;border-radius:0!important;box-shadow:none!important;padding:18px 0!important}
+#view-liq input{background:#000!important;border:0!important;border-bottom:1px solid #2a2a2a!important;border-radius:0!important;padding-left:0!important;box-shadow:none!important}
+#view-liq label{color:#8a8a8a!important}
+#view-liq .dir label{background:#000!important;border:1px solid #2a2a2a!important;border-radius:0!important}
+#view-liq .dir.long input:checked+label{background:#22c55e!important;border-color:#22c55e!important;color:#000!important}
+#view-liq .dir.short input:checked+label{background:#ef4444!important;border-color:#ef4444!important;color:#000!important}
+#view-liq button{border-radius:0!important;box-shadow:none!important}
+#view-liq .primary{background:#fff!important;color:#000!important}
+#view-liq .metric{background:#000!important;border:0!important;border-bottom:1px solid #1c1c1c!important;border-radius:0!important;padding:12px 0!important}
+#view-liq .notice{background:#000!important;border:1px solid #222!important;color:#7a7a7a!important;border-radius:0!important}
+#view-liq .direction-tag.long{background:transparent!important;color:#22c55e!important}
+#view-liq .direction-tag.short{background:transparent!important;color:#ef4444!important}
+
+
+#posSection{padding:10px 0!important}
+/* ara hedefler: akordeon */
+#monthlyMilestonesList details{border-top:1px solid #1c1c1c}
+#monthlyMilestonesList summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+#monthlyMilestonesList summary::-webkit-details-marker{display:none}
+#monthlyMilestonesList .ms-l{display:flex;flex-direction:column;gap:2px}
+#monthlyMilestonesList .ms-l b{font-weight:600;color:#fff}
+#monthlyMilestonesList .ms-l small{color:#6b6b6b;font-size:10px}
+#monthlyMilestonesList .ms-r{display:flex;align-items:center;gap:10px}
+#monthlyMilestonesList .ms-r b{font-weight:600;color:#fff}
+#monthlyMilestonesList .ms-chev{font-style:normal;color:#6b6b6b;transition:transform .2s}
+#monthlyMilestonesList details[open] .ms-chev{transform:rotate(180deg)}
+#monthlyMilestonesList .ms-days{padding:0 0 14px}
+/* radar */
+#radarSeg{display:flex;border:1px solid #2a2a2a}
+#radarSeg button{flex:1;background:transparent!important;color:#6b6b6b!important;border:0!important;border-radius:0!important;padding:9px 0!important;font-size:12px!important;font-weight:500!important}
+#radarSeg button.on{background:#fff!important;color:#000!important;font-weight:600!important}
+#radarOpenLink{background:transparent!important;border:1px solid #2a2a2a!important;color:#fff!important}
+[style*="#0b0e14"],[style*="#111827"]{background:#000!important;border-color:#1c1c1c!important}
+[style*="rgba(15,23,42"]{background:rgba(0,0,0,.8)!important}
+[style*="border-radius:16px"],[style*="border-radius:12px"],[style*="border-radius:10px"],[style*="border-radius:8px"]{border-radius:0!important}
+/* likit hesapla: sıkı yerleşim */
+#view-liq>*+*{margin-top:6px!important}
+#view-liq .card{padding:10px 0!important}
+#view-liq .card h2{font-size:12px!important;margin:0 0 8px!important;gap:6px!important}
+#view-liq .fields{gap:8px!important}
+#view-liq label{font-size:10px!important;margin:0 0 2px!important}
+#view-liq input{font-size:14px!important;padding:5px 0!important}
+#view-liq .hint{font-size:9px!important;margin-top:2px!important;line-height:1.25}
+#view-liq .dir label{padding:7px!important;font-size:11px!important}
+#view-liq .actions{margin-top:10px!important;gap:8px!important}
+#view-liq button{padding:8px 12px!important;font-size:12px!important}
+#view-liq .big{font-size:24px!important;margin:3px 0 0!important}
+#view-liq .big small{font-size:10px!important}
+#view-liq .result-grid{gap:0 12px!important}
+#view-liq .metric{padding:6px 0!important}
+#view-liq .metric .k{font-size:9.5px!important;margin-bottom:2px!important}
+#view-liq .metric .v{font-size:13px!important}
+#view-liq .metric .note{font-size:9px!important;margin-top:1px!important}
+#view-liq .section-title{font-size:10px!important;margin:2px 0 0!important}
+#view-liq .notice{font-size:9px!important;padding:6px 8px!important;line-height:1.3}
+#view-liq .direction-tag{font-size:10px!important;padding:2px 6px!important}
+</style>
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 
@@ -142,16 +244,32 @@
                 <p id="planSubtitle" class="text-[11px] text-slate-400 mt-0.5">365 İşlemlik Bileşik Büyüme (%3,01 / İşlem)</p>
             </div>
             
-            <button onclick="openSettingsModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs font-medium text-slate-200 transition active:scale-95">
+            <div class="flex items-center gap-2"><button onclick="openSettingsModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs font-medium text-slate-200 transition active:scale-95">
                 <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
                 <span>Ayarlar</span>
-            </button>
+            </button></div>
         </div>
+        
     </header>
 
     <!-- Fiyat Grafiği ve İndikatörler -->
-        <!-- KULLANICI & POZİSYON YÖNETİMİ -->
-        <section id="posSection" class="glass-card rounded-2xl p-3 shadow-lg">
+        
+
+    
+
+    <!-- Ana İçerik Alanı -->
+    <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
+
+                <!-- ANALİZ SONUCU (Vadeli İşlemler stratejisi: EMA 20/50/200 + MACD 12,26,9 + RSI 14, 1 saat) -->
+        
+
+        
+
+        
+
+        <!-- SEKME 1: BUGÜN & SIRADAKİ ADIM (ODAK GÖRÜNÜMÜ) -->
+        <div id="view-focus" class="space-y-5">
+<section id="posSection" class="glass-card rounded-2xl p-3 shadow-lg">
             <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Aktif Pozisyonlar <span id="posStat" style="font-weight:400;text-transform:none;letter-spacing:0;color:#64748b"></span></span>
                 <button onclick="posTogglePanel()" class="px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-emerald-400">Yönet</button>
@@ -169,15 +287,15 @@
                 <div id="posMsg" class="text-[11px] mt-2" style="color:#fbbf24"></div>
             </div>
         </section>
-
-    <section id="chartSection" class="bg-slate-950 border-b border-slate-800/80 px-2 py-2.5">
+<section id="chartSection" class="bg-slate-950 border-b border-slate-800/80 px-2 py-2.5">
         <div class="max-w-lg mx-auto space-y-2">
             <div class="flex items-center gap-1.5">
                 <input id="chart-symbol" onchange="changeChartSetting('symbol', this.value)" aria-label="Sembol" autocapitalize="characters" class="flex-1" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0">
-                <select id="chart-interval" onchange="changeChartSetting('interval', this.value)" aria-label="Zaman dilimi" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0"><option value="5m">5dk</option><option value="15m">15dk</option><option value="1h">1s</option><option value="4h">4s</option><option value="1d">1G</option></select>
-                <select id="chart-period" onchange="changeChartSetting('period', this.value)" aria-label="Fibonacci periyodu" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0"><option value="D">Fib: Günlük</option><option value="W">Fib: Haftalık</option><option value="M">Fib: Aylık</option></select>
-                <select id="chart-shift" onchange="changeChartSetting('shift', this.value)" aria-label="Fibonacci kaydırma" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0"><option value="0">Kaydırma 0</option><option value="1">Kaydırma 1</option><option value="2">Kaydırma 2</option></select>
+                <select id="chart-interval" onchange="changeChartSetting('interval', this.value)" aria-label="Zaman dilimi" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0"><option value="5m">5dk</option><option value="15m">15dk</option><option value="1h">1s</option><option value="4h">4s</option><option value="1d">1G</option></select><div id="ivChips"></div>
+                
+                
             </div>
+            <div class="flex items-center gap-1.5"><select id="chart-period" onchange="changeChartSetting('period', this.value)" aria-label="Fibonacci periyodu" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0"><option value="D">Fib: Günlük</option><option value="W">Fib: Haftalık</option><option value="M">Fib: Aylık</option></select><select id="chart-shift" onchange="changeChartSetting('shift', this.value)" aria-label="Fibonacci kaydırma" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0"><option value="0">Kaydırma 0</option><option value="1">Kaydırma 1</option><option value="2">Kaydırma 2</option></select></div>
             <div class="flex items-center gap-1.5">
                 <button id="toggle-fib" onclick="toggleIndicator('fib')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#fbbf24">Periodic Fib</button>
                 <button id="toggle-bands" onclick="toggleIndicator('bands')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#60a5fa">Fib Bands</button>
@@ -193,12 +311,7 @@
             </div>
         </div>
     </section>
-
-    <!-- Ana İçerik Alanı -->
-    <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
-
-                <!-- ANALİZ SONUCU (Vadeli İşlemler stratejisi: EMA 20/50/200 + MACD 12,26,9 + RSI 14, 1 saat) -->
-        <section id="analysisSection" class="glass-card rounded-2xl p-4 shadow-lg">
+<section id="analysisSection" class="glass-card rounded-2xl p-4 shadow-lg">
             <div class="flex items-center justify-between mb-3">
                 <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Analiz Sonucu</span>
                 <span id="analysisTime" class="text-[10px] text-slate-500">Yükleniyor…</span>
@@ -206,55 +319,11 @@
             <div id="analysisBody" class="text-sm text-slate-400">Analiz hesaplanıyor…</div>
         </section>
 
-        <!-- Genel İlerleme Özeti Şeridi -->
-        <section class="glass-card rounded-2xl p-4 shadow-lg">
-            <div class="flex items-end justify-between mb-2">
-                <div>
-                    <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Tamamlanan Bakiye</span>
-                    <div class="flex items-baseline gap-1.5 mt-0.5">
-                        <span id="summaryCurrentBalance" class="text-2xl font-extrabold text-white">10,00</span>
-                        <span class="text-xs font-semibold text-emerald-400">USDT</span>
-                    </div>
-                </div>
-                <div class="text-right">
-                    <span class="text-[11px] text-slate-400 block">İlerleme</span>
-                    <span id="summaryCompletedCount" class="text-sm font-bold text-emerald-400">0 / 365 İşlem</span>
-                </div>
-            </div>
-            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700/50">
-                <div id="summaryProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full transition-all duration-500" style="width: 0.5%"></div>
-            </div>
-        </section>
-
-        <!-- SEKMELER (TABS) -->
-        <nav style="grid-template-columns:repeat(6,minmax(0,1fr))" class="grid gap-1.5 p-1 bg-slate-900/90 border border-slate-800 rounded-2xl">
-            <button onclick="switchTab('focus')" id="tab-focus" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all bg-emerald-500 text-slate-950 shadow-sm">
-                Sıradaki İşlem
-            </button>
-            <button onclick="switchTab('all')" id="tab-all" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white">
-                <span id="tabAllLabel">Tüm 365 İşlem</span>
-            </button>
-            <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white">
-                Analiz & Grafik
-            </button>
-            <button onclick="switchTab('liq')" id="tab-liq" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white">
-                Likit H.
-            </button>
-            <button onclick="switchTab('radar')" id="tab-radar" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white">
-                Radar
-            </button>
-            <button onclick="switchTab('flow')" id="tab-flow" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white">
-                Yön
-            </button>
-        </nav>
-
-        <!-- SEKME 1: BUGÜN & SIRADAKİ ADIM (ODAK GÖRÜNÜMÜ) -->
-        <div id="view-focus" class="space-y-5">
             <!-- Hero Kart: Sıradaki Aktif Hedef -->
             <div id="heroActiveCard" class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/60 border border-emerald-500/40 p-5 shadow-2xl">
                 <div class="flex items-center justify-between mb-3">
                     <span id="heroBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        SIRADAKİ HEDEF
+                        HEDEF
                     </span>
                     <span id="heroDateText" class="text-xs font-medium text-slate-300">İşlem 1 / 365</span>
                 </div>
@@ -290,36 +359,28 @@
                 </button>
             </div>
 
-            <!-- Yaklaşan 7 Gün Önizlemesi -->
-            <div class="space-y-2.5">
-                <div class="flex items-center justify-between px-1">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Yaklaşan Adımlar</h3>
-                    <button onclick="switchTab('all')" class="text-xs font-semibold text-emerald-400 hover:underline">Tümünü Gör →</button>
+            <!-- Genel İlerleme Özeti Şeridi -->
+        <section class="glass-card rounded-2xl p-4 shadow-lg">
+            <div class="flex items-end justify-between mb-2">
+                <div>
+                    <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Tamamlanan Bakiye</span>
+                    <div class="flex items-baseline gap-1.5 mt-0.5">
+                        <span id="summaryCurrentBalance" class="text-2xl font-extrabold text-white">10,00</span>
+                        <span class="text-xs font-semibold text-emerald-400">USDT</span>
+                    </div>
                 </div>
-                <div id="upcomingList" class="space-y-2"></div>
-            </div>
-        </div>
-
-        <!-- SEKME 2: TÜM 365 GÜN LİSTESİ -->
-        <div id="view-all" class="hidden space-y-4">
-            <!-- Ay Filtresi (Yatay Kaydırmalı Hap Butonlar) -->
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="monthFilterContainer">
-                <!-- JS ile 1-12 ay butonları eklenecek -->
-            </div>
-
-            <!-- Arama ve Hızlı Filtre -->
-            <div class="flex gap-2">
-                <div class="relative flex-1">
-                    <input type="number" id="daySearchInput" oninput="renderAllDaysList()" placeholder="İşlem no ara (ör: 45, 180)..." class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-                    <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <div class="text-right">
+                    <span class="text-[11px] text-slate-400 block">İlerleme</span>
+                    <span id="summaryCompletedCount" class="text-sm font-bold text-emerald-400">0 / 365 İşlem</span>
                 </div>
-                <button id="hideCompletedBtn" onclick="toggleHideCompleted()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300 hover:border-slate-700 whitespace-nowrap">
-                    Yapılanları Gizle
-                </button>
             </div>
-
-            <!-- 365 Gün Listesi -->
-            <div id="allDaysList" class="space-y-2"></div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700/50">
+                <div id="summaryProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full transition-all duration-500" style="width: 0.5%"></div>
+            </div>
+        </section>
+<!-- KULLANICI & POZİSYON YÖNETİMİ -->
+        
+<div id="upcomingList" style="display:none"></div>
         </div>
 
         <!-- SEKME 3: İSTATİSTİK & GRAFİK -->
@@ -331,7 +392,7 @@
                 </div>
                 <div class="glass-card rounded-2xl p-3.5">
                     <span class="text-[11px] text-slate-400 block">Gerekli İşlem Başı Oran</span>
-                    <span class="text-sm font-bold text-emerald-400 mt-1 block">%3,0087 Bileşik</span>
+                    <span id="statRate" class="text-sm font-bold text-emerald-400 mt-1 block">%3,0087 Bileşik</span>
                 </div>
                 <div class="glass-card rounded-2xl p-3.5">
                     <span class="text-[11px] text-slate-400 block">Kalan İşlem Sayısı</span>
@@ -354,11 +415,15 @@
                 </div>
             </div>
 
-            <!-- Aylık Kilometre Taşları Özeti -->
-            <div class="glass-card rounded-2xl p-4 space-y-3">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Ara Hedefler (30 İşlemlik Periyot)</h3>
-                <div id="monthlyMilestonesList" class="divide-y divide-slate-800/80 text-xs"></div>
+            <!-- Ara Hedefler: her periyodun adımları içinde -->
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Ara Hedefler (30 İşlemlik Periyot)</h3>
+            <div class="flex gap-2">
+                <input type="number" id="daySearchInput" oninput="renderAllDaysList()" placeholder="İşlem no ara (ör: 45)" class="flex-1 min-w-0 bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none">
+                <button id="hideCompletedBtn" onclick="toggleHideCompleted()" class="px-3 py-2 bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300 whitespace-nowrap">Yapılanları Gizle</button>
             </div>
+            <div id="monthlyMilestonesList" class="text-xs"></div>
+        </div>
         </div>
 
     <!-- SEKME 4: LİKİDASYON HESAPLAYICI -->
@@ -430,10 +495,8 @@
 
         <!-- SEKME 5: BALİNA RADARI (canlı ekran + resmi gömme) -->
         <div id="view-radar" class="hidden space-y-3">
-            <div class="flex gap-2">
-                <button id="radar-live" onclick="setRadarMode('live')" style="flex:1;border:1px solid #334155;border-radius:10px;padding:8px;font-size:12px;font-weight:600">Canlı ekran</button>
-                <button id="radar-liqmap" onclick="setRadarMode('liqmap')" style="flex:1;border:1px solid #334155;border-radius:10px;padding:8px;font-size:12px;font-weight:600">Likit Harita</button>
-            </div>
+            <div id="radarSeg"><button id="radar-live" onclick="setRadarMode('live')">Canlı ekran</button>
+                <button id="radar-liqmap" onclick="setRadarMode('liqmap')">Likit Harita</button></div>
             <iframe id="radarFrame" title="BTC balina radarı" frameborder="0" style="display:block;width:100%;height:75vh;min-height:480px;border:0;color-scheme:normal" class="rounded-2xl"></iframe>
             <div id="liqMapWrap" style="display:none">
                 <div style="position:relative;background:#0b0e14;border:1px solid #1e293b;border-radius:16px;padding:8px">
@@ -466,6 +529,25 @@
         </div>
     </main>
 
+    <!-- SEKMELER (TABS) -->
+        <nav id="mainNav" style="grid-template-columns:repeat(5,minmax(0,1fr))" class="grid gap-1.5 p-1 bg-slate-900/90 border border-slate-800 rounded-2xl">
+            <button onclick="switchTab('focus')" id="tab-focus" class="tab-btn on">
+                Odak
+            </button>
+            <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn">
+                Hedef Grafik
+            </button>
+            <button onclick="switchTab('liq')" id="tab-liq" class="tab-btn">
+                Likit Hesapla
+            </button>
+            <button onclick="switchTab('radar')" id="tab-radar" class="tab-btn">
+                Radar
+            </button>
+            <button onclick="switchTab('flow')" id="tab-flow" class="tab-btn">
+                Analiz
+            </button>
+        </nav>
+
     <!-- Ayarlar & Başlangıç Tarihi Modalı -->
     <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-md p-5 space-y-4 shadow-2xl">
@@ -477,6 +559,10 @@
             </div>
 
             <div class="space-y-3">
+                <label class="block text-[11px] text-slate-400 pb-3 border-b border-slate-800">Başlık
+                    <input id="setTitle" type="text" maxlength="40" oninput="saveTitle()" placeholder="Otomatik" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    <span class="block mt-1 text-[10px] text-slate-500">Boş bırakırsanız başlık plandan otomatik oluşur.</span>
+                </label>
                 <div class="space-y-2.5 pb-3 border-b border-slate-800">
                     <div class="text-xs font-bold text-slate-200">Hedef Planı</div>
                     <div class="grid grid-cols-2 gap-2">
@@ -635,14 +721,14 @@
         // Sekme Değiştirme
         function switchTab(tabName) {
             currentTab = tabName;
-            ['focus', 'all', 'stats', 'liq', 'radar', 'flow'].forEach(t => {
+            ['focus', 'stats', 'liq', 'radar', 'flow'].forEach(t => {
                 const btn = document.getElementById(`tab-${t}`);
                 const view = document.getElementById(`view-${t}`);
                 if (t === tabName) {
-                    btn.className = "tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all bg-emerald-500 text-slate-950 shadow-sm";
+                    btn.className = "tab-btn on";
                     view.classList.remove('hidden');
                 } else {
-                    btn.className = "tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white";
+                    btn.className = "tab-btn";
                     view.classList.add('hidden');
                 }
             });
@@ -651,6 +737,7 @@
             if (tabName === 'radar') showRadar();
             if (tabName === 'flow') flowStart();
 
+            if (tabName === 'focus') { setTimeout(drawPriceChart, 50); }
             if (tabName === 'stats') {
                 setTimeout(drawGrowthChart, 50);
             }
@@ -678,8 +765,7 @@
             }
             ['live', 'liqmap'].forEach(m => {
                 const btn = document.getElementById(`radar-${m}`);
-                btn.style.background = m === mode ? '#10b981' : '#0f172a';
-                btn.style.color = m === mode ? '#020617' : '#94a3b8';
+                btn.classList.toggle('on', m === mode);
             });
         }
 
@@ -898,6 +984,7 @@
         function openSettingsModal() {
             resetClickCount = 0;
             document.getElementById('resetConfirmBtn').textContent = "Tüm İşaretlemeleri Sıfırla";
+            document.getElementById('setTitle').value = appState.title || '';
             document.getElementById('setStart').value = START_BALANCE;
             document.getElementById('setTarget').value = TARGET_BALANCE;
             setPlanMode('steps', true);
@@ -950,19 +1037,27 @@
             appState.completedDays = appState.completedDays.filter(d => d <= r.days);
             saveState();
             selectedMonthFilter = 0;
-            initMonthFilters();
             renderApp();
             closeSettingsModal();
             showToast(`Plan güncellendi: ${r.days} adım, %${r.rate.toFixed(2).replace('.', ',')} / adım`);
         }
 
+        function saveTitle() {
+            appState.title = document.getElementById('setTitle').value.trim().slice(0, 40);
+            saveState();
+            updatePlanLabels();
+        }
+
         function updatePlanLabels() {
             const rate = (DAILY_RATE * 100).toFixed(2).replace('.', ',');
             document.title = `${fmtShort(START_BALANCE)} → ${fmtShort(TARGET_BALANCE)} | ${TOTAL_DAYS} İşlemlik Büyüme Planı`;
-            document.getElementById('planTitle').textContent = `${fmtPlain(START_BALANCE)} → ${fmtPlain(TARGET_BALANCE)} USDT`;
+            const autoTitle = `${fmtPlain(START_BALANCE)} → ${fmtPlain(TARGET_BALANCE)} USDT`;
+            document.getElementById('planTitle').textContent = appState.title || autoTitle;
+            const _st = document.getElementById('setTitle'); if (_st) _st.placeholder = autoTitle;
+            if (appState.title) document.title = appState.title;
+            { const sr = document.getElementById('statRate'); if (sr) sr.textContent = `%${(DAILY_RATE * 100).toLocaleString('tr-TR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })} Bileşik`; }
             document.getElementById('planRangeText').textContent = `${fmtPlain(START_BALANCE)} → ${fmtPlain(TARGET_BALANCE)} USDT`;
             document.getElementById('planSubtitle').textContent = `${TOTAL_DAYS} İşlemlik Bileşik Büyüme (%${rate} / İşlem)`;
-            document.getElementById('tabAllLabel').textContent = `Tüm ${TOTAL_DAYS} İşlem`;
             document.getElementById('growthTitle').textContent = `${TOTAL_DAYS} İşlemlik Bileşik Büyüme Eğrisi`;
         }
 
@@ -1063,28 +1158,37 @@
 
         // Tüm 365 İşlem Listesini Çiz
         let cachedPlan = [];
-        function renderAllDaysList() {
-            const container = document.getElementById('allDaysList');
-            const query = document.getElementById('daySearchInput').value.trim();
-
-            const filtered = cachedPlan.filter(item => {
-                if (hideCompleted && item.completed) return false;
-                if (query !== '' && !String(item.day).includes(query)) return false;
-                if (selectedMonthFilter > 0) {
-                    const startDay = (selectedMonthFilter - 1) * 30 + 1;
-                    const endDay = monthEnd(selectedMonthFilter);
-                    if (item.day < startDay || item.day > endDay) return false;
-                }
-                return true;
-            });
-
-            if (filtered.length === 0) {
-                container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">Eşleşen işlem bulunamadı.</div>`;
-                return;
-            }
-
-            container.innerHTML = filtered.map(item => createDayRowHTML(item)).join('');
+        let openMilestones = new Set();
+        function msToggle(i, open) {
+            const q = document.getElementById('daySearchInput');
+            if (q && q.value.trim() !== '') return;
+            if (open) openMilestones.add(i); else openMilestones.delete(i);
         }
+        function renderMilestones() {
+            const box = document.getElementById('monthlyMilestonesList');
+            if (!box || !cachedPlan.length) return;
+            const q = (document.getElementById('daySearchInput') || { value: '' }).value.trim();
+            const ms = []; for (let d = 30; d < TOTAL_DAYS; d += 30) ms.push(d); ms.push(TOTAL_DAYS);
+            let html = '';
+            ms.forEach((dNum, i) => {
+                const start = i === 0 ? 1 : ms[i - 1] + 1;
+                const days = cachedPlan.slice(start - 1, dNum);
+                const done = days.filter(x => x.completed).length;
+                const list = days.filter(x => !(hideCompleted && x.completed) && (q === '' || String(x.day).includes(q)));
+                if (q !== '' && !list.length) return;
+                const item = cachedPlan[dNum - 1];
+                const open = q !== '' || openMilestones.has(i);
+                html += `<details ${open ? 'open' : ''} ontoggle="msToggle(${i}, this.open)">
+                    <summary>
+                        <span class="ms-l"><b>${item.completed ? '●' : '○'} ${i + 1}. Ara Hedef</b><small>İşlem ${start}–${dNum} · ${done}/${days.length} tamam</small></span>
+                        <span class="ms-r"><b>${formatMoney(item.endBal)} USDT</b><i class="ms-chev">▾</i></span>
+                    </summary>
+                    <div class="ms-days space-y-2">${list.length ? list.map(x => createDayRowHTML(x)).join('') : '<div class="text-center py-4 text-xs text-slate-400">Gösterilecek işlem yok.</div>'}</div>
+                </details>`;
+            });
+            box.innerHTML = html || '<div class="text-center py-6 text-xs text-slate-400">Eşleşen işlem bulunamadı.</div>';
+        }
+        function renderAllDaysList() { renderMilestones(); }
 
         // Büyüme Grafiği Çizimi (Responsive Canvas)
         function drawGrowthChart() {
@@ -1126,8 +1230,8 @@
 
             // Alan Dolgusu (Gradient)
             const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
-            grad.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
-            grad.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+            grad.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
 
             ctx.beginPath();
             ctx.moveTo(points[0].x, padT + plotH);
@@ -1143,7 +1247,7 @@
                 if (i === 0) ctx.moveTo(p.x, p.y);
                 else ctx.lineTo(p.x, p.y);
             });
-            ctx.strokeStyle = '#10b981';
+            ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 2.5;
             ctx.stroke();
 
@@ -1204,7 +1308,7 @@
                 heroBadge.textContent = `TEBRİKLER! ${TOTAL_DAYS} İŞLEM TAMAMLANDI`;
                 heroBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500 text-slate-950";
             } else {
-                heroBadge.textContent = "SIRADAKİ İŞLEM";
+                heroBadge.textContent = "HEDEF";
                 heroBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
             }
 
@@ -1223,22 +1327,7 @@
             document.getElementById('upcomingList').innerHTML = upcomingItems.map(d => createDayRowHTML(d)).join('');
 
             // Ara Hedefler (İstatistik Sekmesi)
-            const milestoneDays = []; for (let d = 30; d < TOTAL_DAYS; d += 30) milestoneDays.push(d); milestoneDays.push(TOTAL_DAYS);
-            document.getElementById('monthlyMilestonesList').innerHTML = milestoneDays.map((dNum, i) => {
-                const item = cachedPlan[dNum - 1];
-                return `
-                    <div class="py-2.5 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full ${item.completed ? 'bg-emerald-400' : 'bg-slate-600'}"></span>
-                            <span class="font-semibold text-slate-200">${i + 1}. Ara Hedef</span>
-                            <span class="text-slate-500">• ${dNum}. İşlem</span>
-                        </div>
-                        <span class="font-bold ${item.completed ? 'text-emerald-400' : 'text-white'}">${formatMoney(item.endBal)} USDT</span>
-                    </div>
-                `;
-            }).join('');
-
-            renderAllDaysList();
+            renderMilestones();
 
             if (currentTab === 'stats') {
                 drawGrowthChart();
@@ -1339,6 +1428,7 @@
         }
 
         function drawPriceChart() {
+            { const _cv = document.getElementById('priceCanvas'); if (!_cv || !_cv.clientWidth) return; }
             const canvas = document.getElementById('priceCanvas');
             const rect = canvas.getBoundingClientRect();
             const dpr = window.devicePixelRatio || 1;
@@ -2096,13 +2186,23 @@
             calculateLiq();
         }
 
+        // ===== ZEN: zaman dilimi sekmeleri + başlıkta anlık fiyat =====
+        const IV_LIST = [['5m','5dk'],['15m','15dk'],['1h','1s'],['4h','4s'],['1d','1G']];
+        function renderIvChips() {
+            const box = document.getElementById('ivChips'); if (!box) return;
+            box.innerHTML = IV_LIST.map(([v, l]) => `<button type="button" class="${chartCfg.interval === v ? 'on' : ''}" onclick="changeChartSetting('interval','${v}');renderIvChips()">${l}</button>`).join('');
+        }
+
+        
+
+
         // Başlangıç
         window.addEventListener('DOMContentLoaded', () => {
             loadState();
-            initMonthFilters();
             renderApp();
             initChart();
             initLiqCalculator();
+            renderIvChips();
         });
 
         window.addEventListener('resize', () => {
