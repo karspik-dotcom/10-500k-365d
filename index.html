@@ -2201,7 +2201,7 @@ main{padding-top:4px!important}
         }
 
         // ===== Anlık bildirimler (Web Push) =====
-        const PUSH_API = 'plan-bildirim.karspik.workers.dev'; // KURULUM.md → Adım 5
+        const PUSH_API = 'https://plan-bildirim.karspik.workers.dev'; // KURULUM.md → Adım 5
         const VAPID_PUBLIC = 'BARMOewYDFGxix6704Oclh9fiDheDnkGV0492PToqvjslGRcixop105d-ZLlG3YztdXlqjIlk6lVlIJXkxM7Km4';
         const pushConfigured = () => PUSH_API && !PUSH_API.includes('BURAYA');
         const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
