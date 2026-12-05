@@ -744,7 +744,7 @@ main{padding-top:4px!important}
             if (tabName === 'radar') showRadar();
             if (tabName === 'flow') flowStart();
 
-            if (tabName === 'focus') { setTimeout(drawPriceChart, 50); }
+            if (tabName === 'focus') { setTimeout(() => { if (candles.length) computeIndicators(); drawPriceChart(); }, 50); }
             if (tabName === 'stats') {
                 setTimeout(drawGrowthChart, 50);
             }
@@ -1801,7 +1801,7 @@ main{padding-top:4px!important}
         let analysisSeq = 0;
         async function loadAnalysis(force) {
             const { symbol, interval } = chartCfg, key = symbol + '|' + interval;
-            if (!force && analysisState.key === key && Date.now() - analysisState.t < 30000) return;
+            if (!force && analysisState.key === key && Date.now() - analysisState.t < 15000) return;
             const changed = analysisState.key !== key;
             const seq = ++analysisSeq;
             analysisState.key = key; analysisState.t = Date.now();
@@ -1821,7 +1821,7 @@ main{padding-top:4px!important}
                 document.getElementById('analysisBody').textContent = 'Analiz verisi alınamadı. Eksik veriyle karar üretilmedi.';
             }
         }
-        setInterval(() => loadAnalysis(), 60000);
+        setInterval(() => loadAnalysis(), 20000);
 
 
         // ===== YÖN ŞEMASI (canlı): 4s yön > 1s onay > 15dk giriş > harita/radar > para =====
@@ -1829,7 +1829,7 @@ main{padding-top:4px!important}
         try { const o = JSON.parse(localStorage.getItem('flowState') || '{}'); FL.whale = o.whale || 'N'; FL.pos = o.pos || null; FL.lev = o.lev || 5; } catch (e) { }
         function flSave() { try { localStorage.setItem('flowState', JSON.stringify({ whale: FL.whale, pos: FL.pos, lev: FL.lev })); } catch (e) { } }
         function flowStart() { flowRefresh(); if (!liqMapData && !liqMapLoading) loadLiqMap(); }
-        setInterval(() => { if (currentTab === 'flow') flowRefresh(); }, 30000);
+        setInterval(() => { if (currentTab === 'flow') flowRefresh(); }, 15000);
 
         async function flTf(sym, iv) {
             const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=${iv}&limit=800`);
@@ -2023,6 +2023,7 @@ main{padding-top:4px!important}
                 if (seq !== loadSeq) return;            // eski istek, yok say
                 if (!Array.isArray(raw) || !raw.length) throw new Error('Veri yok');
                 candles = raw.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] }));
+                startLive();
                 computeIndicators();
                 loadAnalysis();
                 const note = chartCfg.fib && !ind.fib.length ? ' · Fib için veri yetersiz, daha büyük zaman dilimi seçin' : '';
@@ -2118,7 +2119,7 @@ main{padding-top:4px!important}
             syncChartControls();
             initChartGestures();
             loadCandles();
-            setInterval(loadCandles, 30_000);
+            setInterval(loadCandles, 60_000);
         }
 
         // ============================================================================
@@ -2203,16 +2204,29 @@ main{padding-top:4px!important}
         // ===== Anlık bildirimler (Web Push) =====
         const PUSH_API = 'https://plan-bildirim.karspik.workers.dev'; // KURULUM.md → Adım 5
         const VAPID_PUBLIC = 'BARMOewYDFGxix6704Oclh9fiDheDnkGV0492PToqvjslGRcixop105d-ZLlG3YztdXlqjIlk6lVlIJXkxM7Km4';
+        const pushUrl = () => String(PUSH_API).trim().replace(/\/+$/, '');
         const pushConfigured = () => PUSH_API && !PUSH_API.includes('BURAYA');
         const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
         const isStandalone = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
         const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         const vapidKey = () => { const p = '='.repeat((4 - VAPID_PUBLIC.length % 4) % 4); const b = atob((VAPID_PUBLIC + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
-        const pushPost = (path, body) => fetch(PUSH_API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const pushPost = (path, body) => fetch(pushUrl() + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const srvOk = () => { try { return localStorage.getItem('push_srv') === '1'; } catch (e) { return false; } };
+        const setSrv = v => { try { v ? localStorage.setItem('push_srv', '1') : localStorage.removeItem('push_srv'); } catch (e) { } };
+        const swReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('servis çalışanı hazır değil')), 8000))]);
         async function curSub() {
             if (!('serviceWorker' in navigator)) return null;
             const reg = await navigator.serviceWorker.getRegistration();
             return reg && reg.pushManager ? reg.pushManager.getSubscription() : null;
+        }
+        // Cihazı sunucuya kaydeder; başarısızsa nedenini içeren hata fırlatır
+        async function srvRegister(sub) {
+            const r = await pushPost('/subscribe', { subscription: sub.toJSON() });
+            if (!r.ok) {
+                let e = ''; try { const j = await r.json(); e = j.error || ''; if (j.detail) e += ': ' + j.detail; } catch (_) { }
+                throw new Error('sunucu yanıtı ' + r.status + (e ? ' (' + e + ')' : ''));
+            }
+            setSrv(true);
         }
         async function pushRefreshUI() {
             const b = document.getElementById('notifBtn'), h = document.getElementById('pushHint');
@@ -2224,24 +2238,31 @@ main{padding-top:4px!important}
                 b.disabled = true; b.style.opacity = .5;
             } else if (Notification.permission === 'denied') {
                 hint = 'Bildirim izni kapalı. Telefon ayarlarından bu uygulamaya izin ver.';
-            } else if (await curSub()) {
+            } else if ((await curSub()) && srvOk()) {
                 label = 'Bildirim: Açık';
             }
             b.textContent = label; h.textContent = hint; h.style.display = hint ? '' : 'none';
         }
         async function togglePush() {
-            const h = document.getElementById('pushHint');
+            let step = 'izin';
             try {
                 const cur = await curSub();
-                if (cur) { const ep = cur.endpoint; await cur.unsubscribe(); pushPost('/unsubscribe', { endpoint: ep }).catch(() => { }); return pushRefreshUI(); }
+                if (cur && srvOk()) { const ep = cur.endpoint; await cur.unsubscribe(); setSrv(false); pushPost('/unsubscribe', { endpoint: ep }).catch(() => { }); return pushRefreshUI(); }
                 const perm = await Notification.requestPermission();
                 if (perm !== 'granted') return pushRefreshUI();
-                const reg = await navigator.serviceWorker.ready;
-                const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() });
-                const r = await pushPost('/subscribe', { subscription: sub.toJSON() });
-                if (!r.ok) throw new Error('HTTP ' + r.status);
+                step = 'abonelik';
+                const reg = await swReady();
+                let sub = await reg.pushManager.getSubscription();
+                if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() });
+                step = 'sunucu kaydı';
+                await srvRegister(sub);
                 pushRefreshUI();
-            } catch (e) { h.style.display = ''; h.textContent = 'Bildirim açılamadı. Biraz sonra tekrar dene.'; }
+            } catch (e) {
+                setSrv(false);
+                await pushRefreshUI();
+                const h = document.getElementById('pushHint');
+                h.style.display = ''; h.textContent = 'Bildirim açılamadı (' + step + '): ' + (e && e.name === 'TypeError' ? 'sunucuya ulaşılamadı, adresi kontrol et' : (e && e.message) || e);
+            }
         }
         async function notifyPush(id) {
             if (!pushConfigured()) return;
@@ -2251,16 +2272,64 @@ main{padding-top:4px!important}
         }
         async function pushInit() {
             if ('serviceWorker' in navigator) { try { await navigator.serviceWorker.register('./sw.js'); } catch (e) { } }
-            await pushRefreshUI();
-            try {
+            try { // cihazı sunucuda tazele; başarısızsa "Açık" gösterme
                 if (pushConfigured() && pushSupported() && Notification.permission === 'granted') {
-                    const s = await curSub(); if (s) pushPost('/subscribe', { subscription: s.toJSON() }).catch(() => { });
+                    const s = await curSub();
+                    if (s) { try { await srvRegister(s); } catch (e) { setSrv(false); } }
                 }
             } catch (e) { }
+            await pushRefreshUI();
         }
 
-
-        
+        // ===== Canlı fiyat akışı (WebSocket + hızlı yedek sorgu) =====
+        let liveWs = null, liveKey = '', liveTimer = null, lastWsMsg = 0, liveDrawAt = 0, liveDrawT = null;
+        function startLive() {
+            const { symbol, interval } = chartCfg, key = symbol + '|' + interval;
+            if (liveWs && liveKey === key && liveWs.readyState <= 1) return;
+            stopLive(); liveKey = key;
+            try {
+                const ws = new WebSocket(`wss://fstream.binance.com/market/stream?streams=${symbol.toLowerCase()}@kline_${interval}`);
+                liveWs = ws;
+                ws.onmessage = e => { try { const m = JSON.parse(e.data), d = m.data || m; if (d && d.k) { lastWsMsg = Date.now(); applyKline(d.k); } } catch (_) { } };
+                ws.onclose = () => { if (liveWs === ws && liveKey === key) { liveTimer = setTimeout(startLive, 2000); } };
+                ws.onerror = () => { try { ws.close(); } catch (_) { } };
+            } catch (e) { liveTimer = setTimeout(startLive, 3000); }
+        }
+        function stopLive() {
+            clearTimeout(liveTimer);
+            if (liveWs) { const w = liveWs; liveWs = null; w.onclose = null; try { w.close(); } catch (_) { } }
+        }
+        function applyKline(k) {
+            if (!k || !candles.length) return;
+            const c = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c }, last = candles[candles.length - 1];
+            if (c.t === last.t) candles[candles.length - 1] = c;
+            else if (c.t > last.t) { candles.push(c); if (candles.length > 1600) candles.shift(); }
+            else return;
+            scheduleLiveDraw();
+        }
+        function scheduleLiveDraw() {
+            if (currentTab !== 'focus' || document.hidden || liveDrawT) return;
+            liveDrawT = setTimeout(() => {
+                liveDrawT = null; liveDrawAt = Date.now();
+                try { computeIndicators(); drawPriceChart(); } catch (e) { }
+                setChartStatus(`${chartCfg.symbol} · ${chartCfg.interval} · canlı`);
+            }, Math.max(0, 250 - (Date.now() - liveDrawAt)));
+        }
+        async function pollLast() { // WebSocket susarsa her 2 sn son mumları çek
+            if (document.hidden || !candles.length || Date.now() - lastWsMsg < 4000) return;
+            const { symbol, interval } = chartCfg;
+            try {
+                const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=2`);
+                if (!r.ok) return;
+                const raw = await r.json();
+                if (symbol !== chartCfg.symbol || interval !== chartCfg.interval) return;
+                raw.forEach(x => applyKline({ t: x[0], o: x[1], h: x[2], l: x[3], c: x[4] }));
+            } catch (e) { }
+        }
+        setInterval(pollLast, 2000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) { loadCandles(); startLive(); }
+        });
 
 
         // Başlangıç
