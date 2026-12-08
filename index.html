@@ -79,6 +79,7 @@
         #view-liq .field.full{grid-column:1/-1}
         #view-liq label{display:block;color:#b8c6dd;font-size:12px;font-weight:650;margin:0 0 7px}
         #view-liq input{width:100%;border:1px solid #2a3a57;background:var(--input);color:var(--text);border-radius:11px;padding:12px 13px;font:inherit;outline:none;transition:.2s}
+        #view-liq select{width:100%;border:1px solid #2a3a57;background:var(--input);color:var(--text);border-radius:11px;padding:12px 13px;font:inherit;outline:none}
         #view-liq input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #6ea8fe1c}
         #view-liq .hint{color:#7184a5;font-size:11px;margin-top:5px}
         #view-liq .direction{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -292,6 +293,18 @@ main{padding-top:4px!important}
                     <input id="posEntry" type="number" step="any" min="0" inputmode="decimal" placeholder="Entry fiyatı" style="flex:2;min-width:0;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:6px 8px;font-size:12px">
                     <button onclick="posOpen()" style="background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:6px 8px;font-size:12px;font-weight:700;color:#34d399">Aç</button></div>
                 <div id="posMsg" class="text-[11px] mt-2" style="color:#fbbf24"></div>
+                <div id="alarmBox" style="margin-top:12px;padding-top:12px;border-top:1px solid #1e293b">
+                    <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400" style="margin-bottom:8px">🔔 Fiyat Alarmı <span id="alSym" style="font-weight:400;text-transform:none;letter-spacing:0;color:#64748b"></span></div>
+                    <div style="display:flex;gap:6px">
+                        <input id="alPrice" type="number" step="any" min="0" inputmode="decimal" placeholder="Alarm fiyatı" style="flex:2;min-width:0;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:6px 8px;font-size:12px">
+                        <button onclick="alUseLast()" style="background:#0f172a;border:1px solid #334155;border-radius:8px;color:#94a3b8;padding:6px 8px;font-size:12px;font-weight:600">Güncel</button>
+                        <button onclick="alAdd()" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;color:#fbbf24">Ekle</button>
+                    </div>
+                    <div id="alList" style="margin-top:6px"></div>
+                    <div id="alFib" style="margin-top:10px"></div>
+                    <div id="alMsg" class="text-[11px] mt-2" style="color:#fbbf24"></div>
+                    <div style="font-size:10px;color:#64748b;margin-top:4px;line-height:1.4">Alarm, uygulama açıkken seçili grafik sembolünün canlı fiyatına göre çalışır (ekran bildirimi + ses + titreşim).</div>
+                </div>
             </div>
         </section>
 <section id="chartSection" class="bg-slate-950 border-b border-slate-800/80 px-2 py-2.5">
@@ -307,11 +320,14 @@ main{padding-top:4px!important}
                 <button id="toggle-fib" onclick="toggleIndicator('fib')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#fbbf24">Periodic Fib</button>
                 <button id="toggle-bands" onclick="toggleIndicator('bands')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#60a5fa">Fib Bands</button>
                 <button id="toggle-macd" onclick="toggleIndicator('macd')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#34d399">MACD</button>
+                <button id="toggle-at15" onclick="toggleIndicator('at15')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#a3e635">AT 15dk</button>
+                <button id="toggle-at60" onclick="toggleIndicator('at60')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#22d3ee">AT 1s</button>
                 <span class="flex-1"></span>
+                <button onclick="resetView()" aria-label="Görünümü sıfırla" title="Görünümü sıfırla (çift dokun)" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#e2e8f0">⟲</button>
                 <button onclick="zoomChart(1.25)" aria-label="Uzaklaştır" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#e2e8f0">−</button>
                 <button onclick="zoomChart(0.8)" aria-label="Yakınlaştır" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#e2e8f0">+</button>
             </div>
-            <canvas id="priceCanvas" style="display:block;width:100%;height:500px;touch-action:pan-y;cursor:grab"></canvas>
+            <canvas id="priceCanvas" style="display:block;width:100%;height:500px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none"></canvas>
             <div class="flex items-center justify-between gap-2 text-[10px] text-slate-500">
                 <span id="chartStatus">Yükleniyor…</span>
                 <a id="tvOpenLink" target="_blank" rel="noopener" class="text-emerald-400 underline whitespace-nowrap">TradingView'de aç ↗</a>
@@ -348,6 +364,8 @@ main{padding-top:4px!important}
                         <span id="heroDailyProfit" class="text-sm font-bold text-emerald-400">+0,30 USDT</span>
                     </div>
                 </div>
+
+                <div id="heroCost" class="mb-4 text-[11px]" style="background:rgba(2,6,23,.5);border:1px solid #1e293b;border-radius:12px;padding:8px 10px"></div>
 
                 <div class="grid grid-cols-2 gap-2.5 mb-5 text-xs">
                     <div class="bg-slate-950/50 rounded-xl p-2.5 border border-slate-800/80">
@@ -468,7 +486,7 @@ main{padding-top:4px!important}
           <div class="hint">Giriş fiyatına göre TP hareket oranı</div>
         </div>
       </div>
-      <div class="hint">Bakım marjı oranı %0,4 ve kümülatif tutar 0 olarak sabitlenmiştir.</div>
+      <div class="hint">Bakım marjı oranı %0,4 ve kümülatif tutar 0 olarak sabitlenmiştir. Komisyon: tüm emirler limit (maker %0,02), kayma yok varsayılır.</div>
       <div class="error" id="lk-error" role="alert"></div>
       <div class="actions">
         <button type="button" class="primary" id="lk-calculate">Hesapla ↗</button>
@@ -493,7 +511,19 @@ main{padding-top:4px!important}
         <div class="section-title">TAKE PROFIT · %<span id="lk-tpTitle">0,625</span></div>
         <div class="result-grid">
           <div class="metric gold"><div class="k">TP fiyatı</div><div class="v" id="lk-tpPrice">—</div><div class="note">USDT</div></div>
-          <div class="metric green"><div class="k">Tahmini brüt kâr</div><div class="v" id="lk-profit">—</div><div class="note">USDT · Komisyon/fonlama hariç</div></div>
+          <div class="metric green"><div class="k">Tahmini brüt kâr</div><div class="v" id="lk-profit">—</div><div class="note">USDT · Komisyon/kayma hariç</div></div>
+        </div>
+        <div class="section-title">KOMİSYON & KAYMA · BİNANCE FUTURES</div>
+        <div class="result-grid">
+          <div class="metric red"><div class="k">Giriş komisyonu</div><div class="v" id="lk-feeIn">—</div><div class="note" id="lk-feeInNote">USDT</div></div>
+          <div class="metric red"><div class="k">Çıkış komisyonu</div><div class="v" id="lk-feeOut">—</div><div class="note" id="lk-feeOutNote">USDT</div></div>
+          <div class="metric red"><div class="k">Giriş kayması</div><div class="v" id="lk-slipIn">—</div><div class="note" id="lk-slipInNote">USDT</div></div>
+          <div class="metric red"><div class="k">Çıkış kayması</div><div class="v" id="lk-slipOut">—</div><div class="note" id="lk-slipOutNote">USDT</div></div>
+          <div class="metric red"><div class="k">Toplam komisyon</div><div class="v" id="lk-feeTotal">—</div><div class="note">USDT</div></div>
+          <div class="metric red"><div class="k">Toplam kayma</div><div class="v" id="lk-slipTotal">—</div><div class="note">USDT</div></div>
+        </div>
+        <div class="result-grid">
+          <div class="metric green" style="grid-column:1/-1"><div class="k">Net kâr (komisyon + kayma sonrası)</div><div class="v" id="lk-net">—</div><div class="note" id="lk-netNote">USDT</div></div>
         </div>
         <div class="notice">Sonuçlar tahminidir; borsa bakım marjı kademeleri, pozisyon/hesap modu, ücretler ve fonlama nedeniyle gerçek likidasyon fiyatı farklı olabilir.</div>
       </div>
@@ -598,6 +628,8 @@ main{padding-top:4px!important}
             </div>
         </div>
     </div>
+
+    <div id="alarmToasts" style="position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:70;padding:8px;display:flex;flex-direction:column;gap:6px;pointer-events:none"></div>
 
     <!-- Alt Bilgilendirme Bildirimi (Toast) -->
     <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-3">
@@ -1323,6 +1355,7 @@ main{padding-top:4px!important}
             document.getElementById('heroDayTitle').textContent = `${next.day}. İşlem Hedef Bakiye`;
             document.getElementById('heroTargetBalance').textContent = formatMoney(next.endBal);
             document.getElementById('heroDailyProfit').textContent = `+${formatMoney(next.profit)} USDT`;
+            window._heroProfit = next.profit; try { renderHeroCost(); } catch (e) { }
             document.getElementById('heroStartBalance').textContent = `${formatMoney(next.startBal)} USDT`;
             document.getElementById('heroGrowthPct').textContent = `%${next.growthPct.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`;
             document.getElementById('heroBtnText').textContent = next.completed
@@ -1348,11 +1381,12 @@ main{padding-top:4px!important}
         const FB_MULTS = [1, 1.618, 2.618, 4.236];
         const FIB_RATIOS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
         const FIB_COLORS = ['#94a3b8', '#f87171', '#fbbf24', '#4ade80', '#2dd4bf', '#60a5fa', '#94a3b8'];
-        const CHART_DEFAULTS = { symbol: 'BTCUSDT', interval: '1h', period: 'W', shift: 0, fib: true, bands: true, macd: true };
+        const CHART_DEFAULTS = { symbol: 'BTCUSDT', interval: '1h', period: 'W', shift: 0, fib: true, bands: true, macd: true, at15: true, at60: true };
+        const AT_PERIOD = 7, AT_COEFF = 0.5;   // AlphaTrend Scalping PRO ayarları (alpha_st_1)
 
         let chartCfg = { ...CHART_DEFAULTS };
         let candles = [], ind = null;
-        let viewBars = 100, viewOffset = 0;             // görünen mum sayısı, sağdan kaydırma
+        let viewBars = 100, viewOffset = 0, yMan = null, lastGeom = null;             // görünen mum sayısı, sağdan kaydırma
         let loadSeq = 0;
 
         // Fibonacci Bands: EMA(close) ± SMA(TR) × katsayı
@@ -1406,12 +1440,119 @@ main{padding-top:4px!important}
             return out;
         }
 
+        // AlphaTrend Scalping PRO - Instant (alpha_st_1.txt): 15dk ve 1s sinyalleri, grafik zaman diliminden bağımsız.
+        // AT: ATR = SMA(TR, ap); MFI(hlc3, ap) >= 50 ise yukarı bant, değilse aşağı bant; AT kendini yukarı/aşağı döndüğünde sinyal.
+        function calcAlphaTrend(data, ap, coeff) {
+            const n = data.length, at = new Array(n).fill(NaN), sigs = [];
+            if (n < ap + 3) return { at, sigs };
+            const tr = data.map((c, i) => i === 0 ? c.h - c.l : Math.max(c.h - c.l, Math.abs(c.h - data[i - 1].c), Math.abs(c.l - data[i - 1].c)));
+            const hlc3 = data.map(c => (c.h + c.l + c.c) / 3);
+            const vol = c => (c.v === undefined || isNaN(c.v)) ? 1 : c.v;
+            let trSum = 0, lastBuy = false, lastSell = false;
+            for (let i = 0; i < n; i++) {
+                trSum += tr[i]; if (i >= ap) trSum -= tr[i - ap];
+                if (i < ap) continue;
+                const atr = trSum / ap;
+                let pos = 0, neg = 0;
+                for (let j = i - ap + 1; j <= i; j++) {
+                    const mf = hlc3[j] * vol(data[j]);
+                    if (hlc3[j] > hlc3[j - 1]) pos += mf; else if (hlc3[j] < hlc3[j - 1]) neg += mf;
+                }
+                const mfi = neg === 0 ? 100 : 100 - 100 / (1 + pos / neg);
+                const bl = mfi >= 50, upT = data[i].l - atr * coeff, dnT = data[i].h + atr * coeff, prev = at[i - 1];
+                if (isNaN(prev)) at[i] = bl ? upT : dnT;
+                else at[i] = bl ? (upT < prev ? prev : upT) : (dnT > prev ? prev : dnT);
+                let buy = false, sell = false;
+                if (i >= ap + 2 && !isNaN(at[i - 2])) {
+                    buy = at[i] > at[i - 1] && at[i - 1] <= at[i - 2];
+                    sell = at[i] < at[i - 1] && at[i - 1] >= at[i - 2];
+                }
+                if (buy && !lastBuy) sigs.push({ i, dir: 1 });
+                if (sell && !lastSell) sigs.push({ i, dir: -1 });
+                lastBuy = buy; lastSell = sell;
+            }
+            return { at, sigs };
+        }
+
+        // 15dk / 1s mumları (grafik zaman diliminden farklıysa ayrıca çekilir)
+        const ATX = { '15m': null, '1h': null };
+        const AT_TFS = [['15m', '15M', 15 * 60000, 'at15'], ['1h', '1H', 3600000, 'at60']];
+        let atLoadSeq = 0;
+        async function loadAlphaTF() {
+            const seq = ++atLoadSeq, sym = chartCfg.symbol;
+            for (const [tf, , , key] of AT_TFS) {
+                if (!chartCfg[key] || tf === chartCfg.interval) continue;
+                try {
+                    const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(sym)}&interval=${tf}&limit=1000`);
+                    if (!r.ok) continue;
+                    const raw = await r.json();
+                    if (seq !== atLoadSeq || sym !== chartCfg.symbol) return;
+                    ATX[tf] = { sym, data: raw.map(x => ({ t: x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +x[5] })) };
+                } catch (e) { }
+            }
+            try { computeIndicators(); drawPriceChart(); } catch (e) { }
+        }
+        setInterval(() => { if (!document.hidden && candles.length) loadAlphaTF(); }, 30000);
+
+        function candleIndexAt(t) {
+            if (!candles.length || t < candles[0].t) return -1;
+            let lo = 0, hi = candles.length - 1;
+            while (lo < hi) { const m = (lo + hi + 1) >> 1; if (candles[m].t <= t) lo = m; else hi = m - 1; }
+            return lo;
+        }
+        function alphaSignals() {
+            const out = [];
+            AT_TFS.forEach(([tf, lab, ms, key]) => {
+                if (!chartCfg[key]) return;
+                const d = tf === chartCfg.interval ? candles : (ATX[tf] && ATX[tf].sym === chartCfg.symbol ? ATX[tf].data : null);
+                if (!d || d.length < AT_PERIOD + 5) return;
+                calcAlphaTrend(d, AT_PERIOD, AT_COEFF).sigs.forEach(sg => {
+                    const idx = candleIndexAt(d[sg.i].t + ms - 1);        // sinyal mumunun kapanışının düştüğü grafik mumu
+                    if (idx >= 0) out.push({ idx, tf, label: lab, dir: sg.dir, price: d[sg.i].c });
+                });
+            });
+            return out;
+        }
+
+        function drawAlphaLayer(ctx, sigs, start, end, X, Y, padT) {
+            ctx.font = 'bold 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const stack = {};
+            sigs.forEach(e => {
+                if (e.idx < start || e.idx >= end) return;
+                const c = candles[e.idx], x = X(e.idx), k = e.idx + '|' + e.dir, st = stack[k] = (stack[k] || 0) + 1;
+                const bg = e.tf === '15m' ? (e.dir === 1 ? '#65a30d' : '#dc2626') : (e.dir === 1 ? '#0891b2' : '#9f1239');
+                const t1 = e.label + (e.dir === 1 ? ' LONG' : ' SHORT'), t2 = 'Giriş: ' + formatPrice(e.price);
+                const w = Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width) + 10, h = 26;
+                const y = e.dir === 1 ? Y(c.l) + 8 + h / 2 + (st - 1) * (h + 3) : Y(c.h) - 8 - h / 2 - (st - 1) * (h + 3);
+                ctx.fillStyle = bg; ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, 4); else ctx.rect(x - w / 2, y - h / 2, w, h);
+                ctx.fill();
+                ctx.beginPath(); ctx.moveTo(x - 3, e.dir === 1 ? y - h / 2 : y + h / 2); ctx.lineTo(x + 3, e.dir === 1 ? y - h / 2 : y + h / 2); ctx.lineTo(x, e.dir === 1 ? y - h / 2 - 4 : y + h / 2 + 4); ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.fillText(t1, x, y - 6); ctx.fillText(t2, x, y + 6);
+            });
+            ctx.textAlign = 'left'; ctx.fillStyle = '#a3e635';
+            ctx.fillText(`AlphaTrend ${AT_PERIOD} · ${String(AT_COEFF).replace('.', ',')} · ${[chartCfg.at15 ? '15M' : '', chartCfg.at60 ? '1H' : ''].filter(Boolean).join(' + ') || 'kapalı'}`, 6, padT + 8);
+            ctx.font = '10px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        }
+
+        function drawAlarmLines(ctx, Y, plotW, padT, plotH) {
+            AL.items.forEach(a => {
+                if (a.sym !== chartCfg.symbol) return;
+                const y = Y(a.price); if (y < padT || y > padT + plotH) return;
+                ctx.strokeStyle = a.fired ? 'rgba(148,163,184,.55)' : '#fbbf24'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke(); ctx.setLineDash([]);
+                ctx.fillStyle = a.fired ? '#94a3b8' : '#fbbf24'; ctx.textAlign = 'left';
+                ctx.fillText('🔔 ' + formatPrice(a.price), 4, y - 6);
+            });
+        }
+
         function computeIndicators() {
             if (!candles.length) return;
             ind = {
                 bands: calcFibBands(candles, FB_LEN),
                 fib: calcPeriodicFib(candles, chartCfg.period, chartCfg.shift),
-                macd: calcMacd(candles.map(c => c.c))
+                macd: calcMacd(candles.map(c => c.c)),
+                alpha: alphaSignals()
             };
         }
 
@@ -1449,12 +1590,11 @@ main{padding-top:4px!important}
             const padR = 76, padT = 8, padB = 20;
             const macdH = chartCfg.macd ? 110 : 0;      // alt MACD paneli
             const plotW = w - padR, plotH = h - padT - padB - macdH;
-            viewBars = Math.max(30, Math.min(viewBars, candles.length));
-            viewOffset = Math.max(0, Math.min(viewOffset, candles.length - viewBars));
-            const end = candles.length - Math.round(viewOffset);
-            const start = Math.max(0, end - Math.round(viewBars));
-            const step = plotW / (end - start);
-            const X = i => (i - start + 0.5) * step;
+            clampView();
+            const L = candles.length - viewOffset - viewBars;          // soldaki (kesirli) mum indeksi
+            const start = Math.max(0, Math.floor(L)), end = Math.min(candles.length, Math.ceil(L + viewBars));
+            const step = plotW / viewBars;
+            const X = i => (i - L + 0.5) * step;
 
             const { mid, atr } = ind.bands;
             const segs = chartCfg.fib ? ind.fib.filter(s => s.to >= start && s.from < end) : [];
@@ -1465,9 +1605,12 @@ main{padding-top:4px!important}
                 if (chartCfg.bands) { fit(mid[i] + 4.236 * atr[i]); fit(mid[i] - 4.236 * atr[i]); }
             }
             segs.forEach(s => s.levels.forEach(fit));
+            if (!isFinite(min) || !isFinite(max)) { const lc = candles[candles.length - 1].c; min = lc * 0.99; max = lc * 1.01; }
             const pad = (max - min) * 0.04 || max * 0.001;
             min -= pad; max += pad;
+            if (yMan) { min = yMan.min; max = yMan.max; }              // serbest (elle) fiyat ekseni
             const Y = v => padT + (max - v) / (max - min) * plotH;
+            lastGeom = { min, max, plotW, plotH, padT, step, L };
 
             ctx.font = '10px Inter, sans-serif';
             ctx.textBaseline = 'middle';
@@ -1505,7 +1648,7 @@ main{padding-top:4px!important}
             }
 
             segs.forEach(s => {
-                const x1 = (s.from - start) * step, x2 = (s.to - start + 1) * step;
+                const x1 = (s.from - L) * step, x2 = (s.to - L + 1) * step;
                 s.levels.forEach((v, n) => {
                     ctx.strokeStyle = FIB_COLORS[n]; ctx.lineWidth = 1; ctx.setLineDash([5, 3]);
                     ctx.beginPath(); ctx.moveTo(x1, Y(v)); ctx.lineTo(x2, Y(v)); ctx.stroke();
@@ -1521,13 +1664,16 @@ main{padding-top:4px!important}
                 ctx.fillRect(X(i) - bodyW / 2, Y(Math.max(c.o, c.c)), bodyW, Math.max(1, Math.abs(Y(c.o) - Y(c.c))));
             }
 
+            if (ind.alpha) drawAlphaLayer(ctx, ind.alpha, start, end, X, Y, padT);
+            drawAlarmLines(ctx, Y, plotW, padT, plotH);
+
             ctx.restore();
 
             // Sağ eksende güncel Fibonacci seviyeleri ve son fiyat
             const lastSeg = segs[segs.length - 1];
             if (lastSeg && lastSeg.to >= end - 1) {
                 let prevY = -Infinity;
-                lastSeg.levels.map((v, n) => ({ v, n, y: Y(v) })).sort((a, b) => a.y - b.y).forEach(l => {
+                lastSeg.levels.map((v, n) => ({ v, n, y: Y(v) })).filter(l => l.y > padT && l.y < padT + plotH).sort((a, b) => a.y - b.y).forEach(l => {
                     const y = Math.max(l.y, prevY + 11);
                     prevY = y;
                     ctx.fillStyle = '#090d16'; ctx.fillRect(plotW + 1, y - 5.5, padR - 1, 11);
@@ -1535,7 +1681,7 @@ main{padding-top:4px!important}
                     ctx.fillText(`${String(FIB_RATIOS[l.n]).replace('.', ',')} ${Math.round(l.v) >= 1000 ? Math.round(l.v) : formatPrice(l.v)}`, plotW + 4, y);
                 });
             }
-            const last = candles[end - 1], ly = Y(last.c);
+            const last = candles[candles.length - 1], ly = Math.max(padT + 7, Math.min(padT + plotH - 7, Y(last.c)));
             ctx.fillStyle = last.c >= last.o ? '#10b981' : '#f43f5e';
             ctx.fillRect(plotW, ly - 7, padR, 14);
             ctx.fillStyle = '#020617';
@@ -1571,13 +1717,13 @@ main{padding-top:4px!important}
                 ctx.fillText('MACD 12 26 9', 4, top + 6);
                 [[hist, '#26a69a'], [macd, '#2962ff'], [signal, '#ff6d00']].forEach(([series, color], n) => {
                     ctx.fillStyle = color;
-                    ctx.fillText(series[end - 1].toLocaleString('tr-TR', { maximumSignificantDigits: 5 }), plotW + 4, top + 12 + n * 13);
+                    ctx.fillText(series[candles.length - 1].toLocaleString('tr-TR', { maximumSignificantDigits: 5 }), plotW + 4, top + 12 + n * 13);
                 });
             }
 
             ctx.fillStyle = '#64748b';
             [0, 0.5, 1].forEach(p => {
-                const i = Math.min(end - 1, start + Math.floor((end - start - 1) * p));
+                const i = Math.max(0, Math.min(candles.length - 1, Math.round(L + (viewBars - 1) * p)));
                 ctx.textAlign = p === 0 ? 'left' : p === 1 ? 'right' : 'center';
                 ctx.fillText(new Date(candles[i].t).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }), p * plotW, h - 9);
             });
@@ -2022,9 +2168,10 @@ main{padding-top:4px!important}
                 const raw = await res.json();
                 if (seq !== loadSeq) return;            // eski istek, yok say
                 if (!Array.isArray(raw) || !raw.length) throw new Error('Veri yok');
-                candles = raw.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] }));
+                candles = raw.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] }));
                 startLive();
                 computeIndicators();
+                loadAlphaTF();
                 loadAnalysis();
                 const note = chartCfg.fib && !ind.fib.length ? ' · Fib için veri yetersiz, daha büyük zaman dilimi seçin' : '';
                 setChartStatus(`${symbol} · ${interval} · ${new Date().toLocaleTimeString('tr-TR')}${note}`);
@@ -2044,14 +2191,16 @@ main{padding-top:4px!important}
             appState.chart = { ...chartCfg };
             saveState();
             syncChartControls();
+            try { alRender(); } catch (e) { }
             if (key === 'symbol' || key === 'interval') {
-                candles = []; ind = null; viewOffset = 0;
+                candles = []; ind = null; viewOffset = 0; yMan = null;
                 setChartStatus('Yükleniyor…');
                 drawPriceChart();
                 loadCandles();
             } else {
                 computeIndicators();
                 drawPriceChart();
+                if (key === 'at15' || key === 'at60') loadAlphaTF();
             }
         }
 
@@ -2063,7 +2212,7 @@ main{padding-top:4px!important}
             ['symbol', 'interval', 'period', 'shift'].forEach(k => {
                 document.getElementById(`chart-${k}`).value = chartCfg[k];
             });
-            ['fib', 'bands', 'macd'].forEach(k => {
+            ['fib', 'bands', 'macd', 'at15', 'at60'].forEach(k => {
                 const btn = document.getElementById(`toggle-${k}`);
                 btn.style.opacity = chartCfg[k] ? '1' : '0.4';
                 btn.setAttribute('aria-pressed', chartCfg[k]);
@@ -2079,38 +2228,82 @@ main{padding-top:4px!important}
             saveState();
         }
 
-        function zoomChart(factor) {
-            viewBars = Math.round(Math.max(30, Math.min(500, viewBars * factor)));
-            saveZoom();
+        // ---- Serbest görünüm: yatay/dikey kaydırma, imleç/parmak merkezli yakınlaştırma, serbest fiyat ekseni ----
+        function maxBars() { return Math.max(200, candles.length * 1.6); }
+        function clampView() {
+            const n = candles.length;
+            viewBars = Math.max(5, Math.min(viewBars, maxBars()));
+            viewOffset = Math.max(-(viewBars - 3), Math.min(viewOffset, n - 3));
+        }
+        function zoomX(f, cx) {
+            const g = lastGeom;
+            if (!g) { viewBars *= f; clampView(); saveZoom(); drawPriceChart(); return; }
+            const idx = g.L + cx / g.step;                            // imlecin altındaki mum sabit kalsın
+            viewBars = Math.max(5, Math.min(maxBars(), viewBars * f));
+            const L2 = idx - cx / (g.plotW / viewBars);
+            viewOffset = candles.length - L2 - viewBars;
+            clampView(); saveZoom(); drawPriceChart();
+        }
+        function manualY() { if (!yMan && lastGeom) yMan = { min: lastGeom.min, max: lastGeom.max }; return !!yMan; }
+        function zoomY(f, cy) {
+            if (!manualY()) return;
+            const g = lastGeom, val = yMan.max - (cy - g.padT) / g.plotH * (yMan.max - yMan.min);
+            yMan.min = val - (val - yMan.min) * f; yMan.max = val + (yMan.max - val) * f;
             drawPriceChart();
         }
+        function zoomChart(factor) { zoomX(factor, lastGeom ? lastGeom.plotW / 2 : 0); }
+        function resetView() { viewBars = 100; viewOffset = 0; yMan = null; saveZoom(); drawPriceChart(); }
 
-        // Sürükle: kaydır · İki parmak / fare tekeri: yakınlaştır
+        // Tek parmak/fare: her yöne kaydır · fiyat ekseninde sürükle: dikey ölçek · iki parmak: yakınlaştır
+        // Fare tekeri: yakınlaştır · Shift+teker: kaydır · Alt+teker veya eksen üstünde teker: dikey ölçek · çift tık/dokunuş: sıfırla
         function initChartGestures() {
             const canvas = document.getElementById('priceCanvas');
-            const pointers = new Map();
-            let pinch = 0;
-            const spread = () => { const [a, b] = [...pointers.values()]; return Math.abs(a - b); };
+            const ptrs = new Map();
+            let axisDrag = false, prev = null, lastTap = 0;
+            const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+            const info = () => { const [a, b] = [...ptrs.values()]; return { dx: Math.abs(a.x - b.x), dy: Math.abs(a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
             canvas.addEventListener('pointerdown', e => {
-                canvas.setPointerCapture(e.pointerId);
-                pointers.set(e.pointerId, e.clientX);
-                if (pointers.size === 2) pinch = spread();
+                try { canvas.setPointerCapture(e.pointerId); } catch (_) { }
+                const p = pos(e); ptrs.set(e.pointerId, p);
+                axisDrag = ptrs.size === 1 && !!lastGeom && p.x > lastGeom.plotW && p.y < lastGeom.padT + lastGeom.plotH;
+                if (ptrs.size === 2) prev = info();
+                if (ptrs.size === 1 && e.pointerType === 'touch') { const now = Date.now(); if (now - lastTap < 300) resetView(); lastTap = now; }
+                canvas.style.cursor = 'grabbing';
             });
             canvas.addEventListener('pointermove', e => {
-                if (!pointers.has(e.pointerId)) return;
-                const dx = e.clientX - pointers.get(e.pointerId);
-                pointers.set(e.pointerId, e.clientX);
-                if (pointers.size === 1) {
-                    viewOffset += dx / (canvas.clientWidth / viewBars);
-                    drawPriceChart();
-                } else if (pointers.size === 2) {
-                    const now = spread();
-                    if (now > 10 && pinch > 10) { viewBars = Math.max(30, Math.min(500, viewBars * pinch / now)); saveZoom(); drawPriceChart(); }
-                    pinch = now;
+                if (!ptrs.has(e.pointerId) || !lastGeom) return;
+                const p = pos(e), o = ptrs.get(e.pointerId); ptrs.set(e.pointerId, p);
+                if (ptrs.size === 1) {
+                    const dx = p.x - o.x, dy = p.y - o.y;
+                    if (axisDrag) { zoomY(Math.exp(dy * 0.008), lastGeom.padT + lastGeom.plotH / 2); return; }
+                    viewOffset += dx / lastGeom.step;
+                    if (dy && p.y < lastGeom.padT + lastGeom.plotH && manualY()) {
+                        const per = (yMan.max - yMan.min) / lastGeom.plotH;
+                        yMan.min += dy * per; yMan.max += dy * per;
+                    }
+                    clampView(); drawPriceChart();
+                } else if (ptrs.size === 2) {
+                    const now = info();
+                    if (prev) {
+                        if (now.dy > now.dx && now.dy > 10 && prev.dy > 10) zoomY(prev.dy / now.dy, now.cy);
+                        else if (now.dx > 10 && prev.dx > 10) zoomX(prev.dx / now.dx, now.cx);
+                        viewOffset += (now.cx - prev.cx) / lastGeom.step; clampView(); drawPriceChart();
+                    }
+                    prev = now;
                 }
             });
-            ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, e => pointers.delete(e.pointerId)));
-            canvas.addEventListener('wheel', e => { e.preventDefault(); zoomChart(e.deltaY > 0 ? 1.12 : 0.89); }, { passive: false });
+            const up = e => { ptrs.delete(e.pointerId); prev = null; axisDrag = false; if (!ptrs.size) canvas.style.cursor = 'grab'; };
+            ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, up));
+            canvas.addEventListener('dblclick', resetView);
+            canvas.addEventListener('wheel', e => {
+                e.preventDefault();
+                if (!lastGeom) return;
+                const p = pos(e), dY = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, dX = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
+                const f = e.ctrlKey ? Math.exp(dY * 0.01) : (dY > 0 ? 1.12 : 0.89);
+                if (p.x > lastGeom.plotW || e.altKey) zoomY(f, p.y);
+                else if (e.shiftKey || Math.abs(dX) > Math.abs(dY)) { viewOffset -= (dX || dY) / lastGeom.step; clampView(); drawPriceChart(); }
+                else zoomX(f, p.x);
+            }, { passive: false });
         }
 
         function initChart() {
@@ -2165,6 +2358,50 @@ main{padding-top:4px!important}
           $lk('leverageOut').textContent=fmt(leverage,2)+'x';
           $lk('tpPrice').textContent=fmt(tpPrice,2);
           $lk('profit').textContent='+'+fmt(profit,4);
+
+          // Komisyon ve kayma (işlem bazında)
+          const fc=feeCfg(), exitNotional=quantity*tpPrice, cs=feeCosts(positionSize, exitNotional, fc);
+          const pc=x=>x.toLocaleString('tr-TR',{maximumFractionDigits:4})+'%';
+          $lk('feeIn').textContent='-'+fmt(cs.feeIn,4);
+          $lk('feeOut').textContent='-'+fmt(cs.feeOut,4);
+          $lk('slipIn').textContent='-'+fmt(cs.slipIn,4);
+          $lk('slipOut').textContent='-'+fmt(cs.slipOut,4);
+          $lk('feeTotal').textContent='-'+fmt(cs.feeIn+cs.feeOut,4);
+          $lk('slipTotal').textContent='-'+fmt(cs.slipIn+cs.slipOut,4);
+          $lk('feeInNote').textContent='USDT · '+(fc.entryMarket?'taker':'maker')+' %'+pc(fc.rateIn*100).replace('%','');
+          $lk('feeOutNote').textContent='USDT · '+(fc.exitMarket?'taker':'maker')+' %'+pc(fc.rateOut*100).replace('%','');
+          $lk('slipInNote').textContent=fc.entryMarket?'USDT · %'+pc(fc.slip*100).replace('%',''):'USDT · limit emir, kayma yok';
+          $lk('slipOutNote').textContent=fc.exitMarket?'USDT · %'+pc(fc.slip*100).replace('%',''):'USDT · limit emir, kayma yok';
+          const net=profit-cs.feeIn-cs.feeOut-cs.slipIn-cs.slipOut;
+          $lk('net').textContent=(net>=0?'+':'-')+fmt(Math.abs(net),4);
+          $lk('net').style.color=net>=0?'':'var(--red)';
+          $lk('netNote').textContent='USDT · brüt '+fmt(profit,4)+' − toplam maliyet '+fmt(profit-net,4);
+          try{renderHeroCost();}catch(e){}
+        }
+
+        // Binance Futures komisyon / kayma yardımcıları
+        function feeCfg(){
+          // Tüm emirler limit: Binance USDT-M standart maker %0,02, kayma yok
+          return {entryMarket:false,exitMarket:false,rateIn:0.0002,rateOut:0.0002,slip:0};
+        }
+        function feeCosts(notIn,notOut,fc){
+          return {feeIn:notIn*fc.rateIn,feeOut:notOut*fc.rateOut,slipIn:fc.entryMarket?notIn*fc.slip:0,slipOut:fc.exitMarket?notOut*fc.slip:0};
+        }
+        // Hedef NET kârı elde etmek için komisyon + kayma dahil gereken brüt kazancı hesaplar
+        function renderHeroCost(){
+          const box=document.getElementById('heroCost'); if(!box||!(window._heroProfit>0))return;
+          const net=window._heroProfit, tp=parseFloat($lk('profitPercent').value)/100;
+          if(!(tp>0)){box.style.display='none';return;}
+          box.style.display='';
+          const fc=feeCfg(), k=fc.rateIn+(fc.entryMarket?fc.slip:0)+(1+tp)*(fc.rateOut+(fc.exitMarket?fc.slip:0));
+          if(k>=tp){box.innerHTML='<div style="color:#fbbf24">Kâr hedefi %'+(tp*100).toLocaleString('tr-TR',{maximumFractionDigits:4})+' komisyonu karşılamıyor; hedefi büyütün.</div>';return;}
+          const gross=net/(1-k/tp), nIn=gross/tp, nOut=nIn*(1+tp), c=feeCosts(nIn,nOut,fc), f=formatMoney;
+          document.getElementById('heroDailyProfit').textContent='+'+f(gross)+' USDT';
+          box.innerHTML=`<div style="display:flex;justify-content:space-between;color:#94a3b8"><span>Hedef net kâr</span><b style="color:#e2e8f0">+${f(net)} USDT</b></div>
+            <div style="display:flex;justify-content:space-between;color:#94a3b8;margin-top:3px"><span>Komisyon (giriş + çıkış)</span><b style="color:#f87171">+${f(c.feeIn+c.feeOut)} USDT</b></div>
+            <div style="display:flex;justify-content:space-between;color:#94a3b8;margin-top:3px"><span>Kayma / slippage</span><b style="color:#f87171">+${f(c.slipIn+c.slipOut)} USDT</b></div>
+            <div style="display:flex;justify-content:space-between;color:#cbd5e1;margin-top:3px;padding-top:3px;border-top:1px solid #1e293b"><span>Gereken toplam kazanç</span><b style="color:#34d399">+${f(gross)} USDT</b></div>
+            <div style="color:#64748b;font-size:10px;margin-top:3px">Limit emir (maker %0,02) · kâr hedefi %${(tp*100).toLocaleString('tr-TR',{maximumFractionDigits:4})} · işlem büyüklüğü ≈ ${f(nIn)} USDT</div>`;
         }
 
         function saveLiqInputs() {
@@ -2176,22 +2413,142 @@ main{padding-top:4px!important}
         function initLiqCalculator() {
             const saved = appState.liq;
             if (saved) {
-                LIQ_FIELDS.forEach(f => $lk(f).value = saved[f]);
+                LIQ_FIELDS.forEach(f => { if (saved[f] !== undefined && saved[f] !== null && saved[f] !== '') $lk(f).value = saved[f]; });
                 $lk(saved.direction === 'short' ? 'short' : 'long').checked = true;
             }
             $lk('calculate').addEventListener('click', calculateLiq);
             $lk('reset').addEventListener('click', () => {
-                LIQ_FIELDS.forEach(f => $lk(f).value = $lk(f).defaultValue);
+                LIQ_FIELDS.forEach(f => { const el = $lk(f); if (el.tagName === 'SELECT') { const i = [...el.options].findIndex(o => o.defaultSelected); el.selectedIndex = i < 0 ? 0 : i; } else el.value = el.defaultValue; });
                 $lk('long').checked = true;
                 saveLiqInputs();
                 calculateLiq();
             });
-            document.querySelectorAll('#view-liq input').forEach(el => {
+            document.querySelectorAll('#view-liq input, #view-liq select').forEach(el => {
                 el.addEventListener('input', saveLiqInputs);
                 el.addEventListener('change', () => { saveLiqInputs(); calculateLiq(); });
                 el.addEventListener('keydown', e => { if (e.key === 'Enter') calculateLiq(); });
             });
             calculateLiq();
+        }
+
+
+        // ============================================================================
+        // FİYAT ALARMI (belirlenen fiyat seviyeleri + Fibonacci / Fib Bands seviyeleri)
+        // ============================================================================
+        const AL = { items: [], fibOn: false, fibSel: [0.236, 0.382, 0.5, 0.618, 0.786], bandOn: false, bandSel: [1, 1.618], cool: {} };
+        try { const o = JSON.parse(localStorage.getItem('priceAlarmsV1') || '{}'); ['items', 'fibOn', 'fibSel', 'bandOn', 'bandSel'].forEach(k => { if (o[k] !== undefined) AL[k] = o[k]; }); } catch (e) { }
+        if (!Array.isArray(AL.items)) AL.items = [];
+        const alSave = () => { try { localStorage.setItem('priceAlarmsV1', JSON.stringify({ items: AL.items, fibOn: AL.fibOn, fibSel: AL.fibSel, bandOn: AL.bandOn, bandSel: AL.bandSel })); } catch (e) { } };
+        const alMsg = t => { const el = document.getElementById('alMsg'); if (el) el.textContent = t || ''; };
+        const alLast = () => candles.length ? candles[candles.length - 1].c : NaN;
+        let _ac = null;
+        function alUnlock() {
+            try { _ac = _ac || new (window.AudioContext || window.webkitAudioContext)(); if (_ac.state === 'suspended') _ac.resume(); } catch (e) { }
+            try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { }
+        }
+        function alBeep() {
+            try {
+                _ac = _ac || new (window.AudioContext || window.webkitAudioContext)(); if (_ac.state === 'suspended') _ac.resume();
+                [880, 1175, 880].forEach((f, i) => {
+                    const o = _ac.createOscillator(), g = _ac.createGain(), t = _ac.currentTime + i * 0.18;
+                    o.frequency.value = f; o.connect(g); g.connect(_ac.destination);
+                    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+                    o.start(t); o.stop(t + 0.17);
+                });
+            } catch (e) { }
+            try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { }
+        }
+        async function alNotify(title, body) {
+            try {
+                if (!('Notification' in window) || Notification.permission !== 'granted') return;
+                const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+                if (reg && reg.showNotification) reg.showNotification(title, { body, tag: 'alarm-' + title, renotify: true, icon: 'icon-192.png' });
+                else new Notification(title, { body });
+            } catch (e) { }
+        }
+        function alFire(title, body) {
+            alBeep(); alNotify(title, body);
+            const box = document.getElementById('alarmToasts'); if (!box) return;
+            const d = document.createElement('div');
+            d.style.cssText = 'pointer-events:auto;background:#1e293b;border:1px solid #fbbf24;color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px #0008;font-size:12px';
+            d.innerHTML = `<div style="font-weight:700;color:#fbbf24">🔔 ${pmEsc(title)}</div><div style="color:#e2e8f0;margin-top:2px">${pmEsc(body)}</div><div style="color:#64748b;font-size:10px;margin-top:2px">Kapatmak için dokun</div>`;
+            d.onclick = () => d.remove(); box.appendChild(d);
+            setTimeout(() => d.remove(), 30000);
+        }
+        function alLevels() {
+            const n = candles.length - 1, out = [];
+            if (n < 1 || (!AL.fibOn && !AL.bandOn)) return out;
+            if (!ind || ind.bands.mid.length !== candles.length) computeIndicators();
+            if (AL.fibOn) {
+                const seg = ind.fib[ind.fib.length - 1];
+                if (seg && seg.to >= n) seg.levels.forEach((v, k) => { if (AL.fibSel.includes(FIB_RATIOS[k])) out.push({ key: 'f' + FIB_RATIOS[k] + '@' + seg.from, price: v, label: 'Fibonacci ' + String(FIB_RATIOS[k]).replace('.', ',') }); });
+            }
+            if (AL.bandOn) {
+                const m = ind.bands.mid[n], a = ind.bands.atr[n];
+                if (isFinite(m) && isFinite(a)) AL.bandSel.forEach(k => {
+                    if (k === 0) out.push({ key: 'bm', price: m, label: 'Fib Bands orta (EMA)' });
+                    else { out.push({ key: 'bu' + k, price: m + k * a, label: 'Fib Bands +' + String(k).replace('.', ',') }); out.push({ key: 'bl' + k, price: m - k * a, label: 'Fib Bands −' + String(k).replace('.', ',') }); }
+                });
+            }
+            return out;
+        }
+        // Her fiyat güncellemesinde: önceki fiyat → yeni fiyat (ve mumun yeni tepe/dip değerleri) aralığına seviye girdiyse alarm ver
+        function alCheck(c, prev, hiExt, loExt) {
+            if (!AL.items.length && !AL.fibOn && !AL.bandOn) return;
+            const p = c.c; let hi = Math.max(prev, p), lo = Math.min(prev, p);
+            if (hiExt != null && hiExt > hi) hi = hiExt;
+            if (loExt != null && loExt < lo) lo = loExt;
+            const sym = chartCfg.symbol; let changed = false;
+            AL.items.forEach(a => {
+                if (a.fired || a.sym !== sym) return;
+                if (a.dir === 'up' ? hi >= a.price : lo <= a.price) {
+                    a.fired = true; changed = true;
+                    alFire(`${sym} alarmı`, `Fiyat ${formatPrice(a.price)} seviyesine ulaştı (${a.dir === 'up' ? 'yukarı' : 'aşağı'}) · şimdi ${formatPrice(p)}`);
+                }
+            });
+            const now = Date.now();
+            alLevels().forEach(L => {
+                const crossed = (prev < L.price && hi >= L.price) || (prev > L.price && lo <= L.price);
+                if (!crossed || (AL.cool[L.key] && now - AL.cool[L.key] < 300000)) return;
+                AL.cool[L.key] = now;
+                alFire(`${sym} · ${L.label}`, `Fiyat ${formatPrice(L.price)} seviyesine ulaştı · şimdi ${formatPrice(p)}`);
+            });
+            if (changed) { alSave(); alRender(); }
+        }
+        function alUseLast() { const v = alLast(); if (isFinite(v)) document.getElementById('alPrice').value = v; }
+        function alAdd() {
+            alUnlock();
+            const price = parseFloat(document.getElementById('alPrice').value);
+            if (!(price > 0)) return alMsg('Geçerli bir alarm fiyatı gir.');
+            const cur = alLast();
+            if (!isFinite(cur)) return alMsg('Grafik verisi henüz yüklenmedi, birazdan tekrar dene.');
+            if (price === cur) return alMsg('Alarm fiyatı güncel fiyattan farklı olmalı.');
+            if (AL.items.length >= 30) return alMsg('En fazla 30 alarm eklenebilir.');
+            AL.items.push({ id: Date.now().toString(36), sym: chartCfg.symbol, price, dir: price > cur ? 'up' : 'down', fired: false });
+            document.getElementById('alPrice').value = ''; alMsg(''); alSave(); alRender(); drawPriceChart();
+        }
+        function alDel(id) { AL.items = AL.items.filter(a => a.id !== id); alSave(); alRender(); drawPriceChart(); }
+        function alRearm(id) { const a = AL.items.find(x => x.id === id); if (a) { a.fired = false; alSave(); alRender(); drawPriceChart(); } }
+        function alToggle(group, val) {
+            const arr = group === 'fib' ? AL.fibSel : AL.bandSel;
+            const i = arr.indexOf(val); i < 0 ? arr.push(val) : arr.splice(i, 1);
+            alUnlock(); alSave(); alRender();
+        }
+        function alSwitch(key) { AL[key] = !AL[key]; alUnlock(); alSave(); alRender(); }
+        function alRender() {
+            const sym = document.getElementById('alSym'); if (!sym) return;
+            sym.textContent = '· ' + chartCfg.symbol;
+            const list = document.getElementById('alList');
+            list.innerHTML = AL.items.length ? AL.items.map(a => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #1e293b;font-size:12px">
+                <div style="flex:1;min-width:0;color:${a.fired ? '#64748b' : '#e2e8f0'}"><b>${pmEsc(a.sym)}</b> ${a.dir === 'up' ? '↑' : '↓'} <b>${formatPrice(a.price)}</b> <span style="color:${a.fired ? '#34d399' : '#fbbf24'};font-size:10px">${a.fired ? 'tetiklendi' : 'bekliyor'}</span></div>
+                ${a.fired ? `<button onclick="alRearm('${a.id}')" style="padding:3px 8px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:11px">Yeniden kur</button>` : ''}
+                <button onclick="alDel('${a.id}')" style="padding:3px 8px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#f87171;font-size:11px">Sil</button></div>`).join('') : '<div style="color:#64748b;font-size:11px">Fiyat alarmı yok.</div>';
+            const chip = (on, label, fn) => `<button onclick="${fn}" style="padding:3px 8px;border-radius:999px;border:1px solid ${on ? '#fbbf24' : '#334155'};background:${on ? '#422006' : '#0f172a'};color:${on ? '#fbbf24' : '#94a3b8'};font-size:11px;font-weight:600">${label}</button>`;
+            const sw = (key, label) => `<button onclick="alSwitch('${key}')" style="padding:4px 10px;border-radius:8px;border:1px solid ${AL[key] ? '#34d399' : '#334155'};background:#0f172a;color:${AL[key] ? '#34d399' : '#94a3b8'};font-size:11px;font-weight:700">${AL[key] ? '✓ ' : ''}${label}</button>`;
+            document.getElementById('alFib').innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${sw('fibOn', 'Periodic Fib alarmı')}
+                ${AL.fibOn ? FIB_RATIOS.map(r => chip(AL.fibSel.includes(r), String(r).replace('.', ','), `alToggle('fib',${r})`)).join('') : ''}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px">${sw('bandOn', 'Fib Bands alarmı')}
+                ${AL.bandOn ? [0, 1, 1.618, 2.618, 4.236].map(k => chip(AL.bandSel.includes(k), k === 0 ? 'EMA' : '±' + String(k).replace('.', ','), `alToggle('band',${k})`)).join('') : ''}</div>`;
         }
 
         // ===== ZEN: zaman dilimi sekmeleri + başlıkta anlık fiyat =====
@@ -2301,10 +2658,12 @@ main{padding-top:4px!important}
         }
         function applyKline(k) {
             if (!k || !candles.length) return;
-            const c = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c }, last = candles[candles.length - 1];
-            if (c.t === last.t) candles[candles.length - 1] = c;
+            const c = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v || 0 }, last = candles[candles.length - 1];
+            const sameC = c.t === last.t, prevPx = last.c, pH = last.h, pL = last.l;
+            if (sameC) candles[candles.length - 1] = c;
             else if (c.t > last.t) { candles.push(c); if (candles.length > 1600) candles.shift(); }
             else return;
+            try { alCheck(c, prevPx, sameC ? (c.h > pH ? c.h : null) : c.h, sameC ? (c.l < pL ? c.l : null) : c.l); } catch (e) { }
             scheduleLiveDraw();
         }
         function scheduleLiveDraw() {
@@ -2323,7 +2682,7 @@ main{padding-top:4px!important}
                 if (!r.ok) return;
                 const raw = await r.json();
                 if (symbol !== chartCfg.symbol || interval !== chartCfg.interval) return;
-                raw.forEach(x => applyKline({ t: x[0], o: x[1], h: x[2], l: x[3], c: x[4] }));
+                raw.forEach(x => applyKline({ t: x[0], o: x[1], h: x[2], l: x[3], c: x[4], v: x[5] }));
             } catch (e) { }
         }
         setInterval(pollLast, 2000);
@@ -2339,6 +2698,7 @@ main{padding-top:4px!important}
             initChart();
             initLiqCalculator();
             renderIvChips();
+            alRender();
             pushInit();
         });
 
