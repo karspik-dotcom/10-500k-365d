@@ -327,7 +327,7 @@ main{padding-top:4px!important}
                 <button onclick="zoomChart(1.25)" aria-label="Uzaklaştır" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#e2e8f0">−</button>
                 <button onclick="zoomChart(0.8)" aria-label="Yakınlaştır" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#e2e8f0">+</button>
             </div>
-            <canvas id="priceCanvas" style="display:block;width:100%;height:500px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none"></canvas>
+            <canvas id="priceCanvas" style="display:block;width:100%;height:430px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none"></canvas>
             <div class="flex items-center justify-between gap-2 text-[10px] text-slate-500">
                 <span id="chartStatus">Yükleniyor…</span>
                 <a id="tvOpenLink" target="_blank" rel="noopener" class="text-emerald-400 underline whitespace-nowrap">TradingView'de aç ↗</a>
@@ -1355,7 +1355,7 @@ main{padding-top:4px!important}
             document.getElementById('heroDayTitle').textContent = `${next.day}. İşlem Hedef Bakiye`;
             document.getElementById('heroTargetBalance').textContent = formatMoney(next.endBal);
             document.getElementById('heroDailyProfit').textContent = `+${formatMoney(next.profit)} USDT`;
-            window._heroProfit = next.profit; try { renderHeroCost(); } catch (e) { }
+            window._heroProfit = next.profit; window._heroStart = next.startBal; try { renderHeroCost(); } catch (e) { }
             document.getElementById('heroStartBalance').textContent = `${formatMoney(next.startBal)} USDT`;
             document.getElementById('heroGrowthPct').textContent = `%${next.growthPct.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`;
             document.getElementById('heroBtnText').textContent = next.completed
@@ -2217,7 +2217,7 @@ main{padding-top:4px!important}
                 btn.style.opacity = chartCfg[k] ? '1' : '0.4';
                 btn.setAttribute('aria-pressed', chartCfg[k]);
             });
-            document.getElementById('priceCanvas').style.height = chartCfg.macd ? '500px' : '400px';
+            document.getElementById('priceCanvas').style.height = chartCfg.macd ? '430px' : '340px';
             document.getElementById('tvOpenLink').href =
                 `https://www.tradingview.com/chart/?symbol=${encodeURIComponent('BINANCE:' + chartCfg.symbol + '.P')}`;
         }
@@ -2387,21 +2387,21 @@ main{padding-top:4px!important}
         function feeCosts(notIn,notOut,fc){
           return {feeIn:notIn*fc.rateIn,feeOut:notOut*fc.rateOut,slipIn:fc.entryMarket?notIn*fc.slip:0,slipOut:fc.exitMarket?notOut*fc.slip:0};
         }
-        // Hedef NET kârı elde etmek için komisyon + kayma dahil gereken brüt kazancı hesaplar
+        // Hedef NET kârı elde etmek için komisyon + kayma dahil gereken brüt kazancı hesaplar.
+        // Pozisyon: işlem başlangıcı bakiyesinin %10'u marjin × 30x kaldıraç.
+        const HERO_MARGIN_PCT = 0.10, HERO_LEV = 30;
         function renderHeroCost(){
-          const box=document.getElementById('heroCost'); if(!box||!(window._heroProfit>0))return;
-          const net=window._heroProfit, tp=parseFloat($lk('profitPercent').value)/100;
-          if(!(tp>0)){box.style.display='none';return;}
+          const box=document.getElementById('heroCost'); if(!box||!(window._heroProfit>0)||!(window._heroStart>0))return;
+          const net=window._heroProfit, margin=window._heroStart*HERO_MARGIN_PCT, nIn=margin*HERO_LEV, f=formatMoney;
+          const fc=feeCfg(), rI=fc.rateIn+(fc.entryMarket?fc.slip:0), rO=fc.rateOut+(fc.exitMarket?fc.slip:0);
           box.style.display='';
-          const fc=feeCfg(), k=fc.rateIn+(fc.entryMarket?fc.slip:0)+(1+tp)*(fc.rateOut+(fc.exitMarket?fc.slip:0));
-          if(k>=tp){box.innerHTML='<div style="color:#fbbf24">Kâr hedefi %'+(tp*100).toLocaleString('tr-TR',{maximumFractionDigits:4})+' komisyonu karşılamıyor; hedefi büyütün.</div>';return;}
-          const gross=net/(1-k/tp), nIn=gross/tp, nOut=nIn*(1+tp), c=feeCosts(nIn,nOut,fc), f=formatMoney;
+          // gross = net + nIn·rI + (nIn + gross)·rO  →  gross = (net + nIn·(rI+rO)) / (1 − rO)
+          const gross=(net+nIn*(rI+rO))/(1-rO), nOut=nIn+gross, c=feeCosts(nIn,nOut,fc), mv=gross/nIn*100;
           document.getElementById('heroDailyProfit').textContent='+'+f(gross)+' USDT';
           box.innerHTML=`<div style="display:flex;justify-content:space-between;color:#94a3b8"><span>Hedef net kâr</span><b style="color:#e2e8f0">+${f(net)} USDT</b></div>
             <div style="display:flex;justify-content:space-between;color:#94a3b8;margin-top:3px"><span>Komisyon (giriş + çıkış)</span><b style="color:#f87171">+${f(c.feeIn+c.feeOut)} USDT</b></div>
-            <div style="display:flex;justify-content:space-between;color:#94a3b8;margin-top:3px"><span>Kayma / slippage</span><b style="color:#f87171">+${f(c.slipIn+c.slipOut)} USDT</b></div>
-            <div style="display:flex;justify-content:space-between;color:#cbd5e1;margin-top:3px;padding-top:3px;border-top:1px solid #1e293b"><span>Gereken toplam kazanç</span><b style="color:#34d399">+${f(gross)} USDT</b></div>
-            <div style="color:#64748b;font-size:10px;margin-top:3px">Limit emir (maker %0,02) · kâr hedefi %${(tp*100).toLocaleString('tr-TR',{maximumFractionDigits:4})} · işlem büyüklüğü ≈ ${f(nIn)} USDT</div>`;
+            ${(c.slipIn+c.slipOut)>0?`<div style="display:flex;justify-content:space-between;color:#94a3b8;margin-top:3px"><span>Kayma / slippage</span><b style="color:#f87171">+${f(c.slipIn+c.slipOut)} USDT</b></div>`:''}
+            <div style="display:flex;justify-content:space-between;color:#cbd5e1;margin-top:3px;padding-top:3px;border-top:1px solid #1e293b"><span>Gereken toplam kazanç</span><b style="color:#34d399">+${f(gross)} USDT</b></div>`;
         }
 
         function saveLiqInputs() {
