@@ -320,8 +320,8 @@ main{padding-top:4px!important}
                 <button id="toggle-fib" onclick="toggleIndicator('fib')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#fbbf24">Periodic Fib</button>
                 <button id="toggle-bands" onclick="toggleIndicator('bands')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#60a5fa">Fib Bands</button>
                 <button id="toggle-macd" onclick="toggleIndicator('macd')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#34d399">MACD</button>
-                <button id="toggle-at15" onclick="toggleIndicator('at15')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#a3e635">AT 15dk</button>
-                <button id="toggle-at60" onclick="toggleIndicator('at60')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#22d3ee">AT 1s</button>
+                <button id="toggle-at" onclick="toggleIndicator('at')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#a3e635">AlphaTrend</button>
+                <button id="toggle-attbl" onclick="toggleIndicator('attbl')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#fb923c">7G Tablo</button>
                 <span class="flex-1"></span>
                 <button onclick="resetView()" aria-label="Görünümü sıfırla" title="Görünümü sıfırla (çift dokun)" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#e2e8f0">⟲</button>
                 <button onclick="zoomChart(1.25)" aria-label="Uzaklaştır" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#e2e8f0">−</button>
@@ -1381,8 +1381,9 @@ main{padding-top:4px!important}
         const FB_MULTS = [1, 1.618, 2.618, 4.236];
         const FIB_RATIOS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
         const FIB_COLORS = ['#94a3b8', '#f87171', '#fbbf24', '#4ade80', '#2dd4bf', '#60a5fa', '#94a3b8'];
-        const CHART_DEFAULTS = { symbol: 'BTCUSDT', interval: '1h', period: 'W', shift: 0, fib: true, bands: true, macd: true, at15: true, at60: true };
-        const AT_PERIOD = 7, AT_COEFF = 0.5;   // AlphaTrend Scalping PRO ayarları (alpha_st_1)
+        const CHART_DEFAULTS = { symbol: 'BTCUSDT', interval: '1h', period: 'W', shift: 0, fib: true, bands: true, macd: true, at: true, attbl: true };
+        // AlphaTrend Pro (alpha_st_v3) ayarları
+        const AT3 = { ap: 8, coeff: 0.8, tpPct: 0.5, emaLen: 13, maxRe: 1, cooldown: 2, adxMin: 20, trendLen: 50, useRe: true, useADX: true, useTrendEMA: true, showEMA: true };
 
         let chartCfg = { ...CHART_DEFAULTS };
         let candles = [], ind = null;
@@ -1440,98 +1441,194 @@ main{padding-top:4px!important}
             return out;
         }
 
-        // AlphaTrend Scalping PRO - Instant (alpha_st_1.txt): 15dk ve 1s sinyalleri, grafik zaman diliminden bağımsız.
-        // AT: ATR = SMA(TR, ap); MFI(hlc3, ap) >= 50 ise yukarı bant, değilse aşağı bant; AT kendini yukarı/aşağı döndüğünde sinyal.
-        function calcAlphaTrend(data, ap, coeff) {
-            const n = data.length, at = new Array(n).fill(NaN), sigs = [];
-            if (n < ap + 3) return { at, sigs };
-            const tr = data.map((c, i) => i === 0 ? c.h - c.l : Math.max(c.h - c.l, Math.abs(c.h - data[i - 1].c), Math.abs(c.l - data[i - 1].c)));
-            const hlc3 = data.map(c => (c.h + c.l + c.c) / 3);
-            const vol = c => (c.v === undefined || isNaN(c.v)) ? 1 : c.v;
-            let trSum = 0, lastBuy = false, lastSell = false;
-            for (let i = 0; i < n; i++) {
-                trSum += tr[i]; if (i >= ap) trSum -= tr[i - ap];
-                if (i < ap) continue;
-                const atr = trSum / ap;
-                let pos = 0, neg = 0;
-                for (let j = i - ap + 1; j <= i; j++) {
-                    const mf = hlc3[j] * vol(data[j]);
-                    if (hlc3[j] > hlc3[j - 1]) pos += mf; else if (hlc3[j] < hlc3[j - 1]) neg += mf;
-                }
-                const mfi = neg === 0 ? 100 : 100 - 100 / (1 + pos / neg);
-                const bl = mfi >= 50, upT = data[i].l - atr * coeff, dnT = data[i].h + atr * coeff, prev = at[i - 1];
-                if (isNaN(prev)) at[i] = bl ? upT : dnT;
-                else at[i] = bl ? (upT < prev ? prev : upT) : (dnT > prev ? prev : dnT);
-                let buy = false, sell = false;
-                if (i >= ap + 2 && !isNaN(at[i - 2])) {
-                    buy = at[i] > at[i - 1] && at[i - 1] <= at[i - 2];
-                    sell = at[i] < at[i - 1] && at[i - 1] >= at[i - 2];
-                }
-                if (buy && !lastBuy) sigs.push({ i, dir: 1 });
-                if (sell && !lastSell) sigs.push({ i, dir: -1 });
-                lastBuy = buy; lastSell = sell;
-            }
-            return { at, sigs };
-        }
-
-        // 15dk / 1s mumları (grafik zaman diliminden farklıysa ayrıca çekilir)
-        const ATX = { '15m': null, '1h': null };
-        const AT_TFS = [['15m', '15M', 15 * 60000, 'at15'], ['1h', '1H', 3600000, 'at60']];
-        let atLoadSeq = 0;
-        async function loadAlphaTF() {
-            const seq = ++atLoadSeq, sym = chartCfg.symbol;
-            for (const [tf, , , key] of AT_TFS) {
-                if (!chartCfg[key] || tf === chartCfg.interval) continue;
-                try {
-                    const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(sym)}&interval=${tf}&limit=1000`);
-                    if (!r.ok) continue;
-                    const raw = await r.json();
-                    if (seq !== atLoadSeq || sym !== chartCfg.symbol) return;
-                    ATX[tf] = { sym, data: raw.map(x => ({ t: x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +x[5] })) };
-                } catch (e) { }
-            }
-            try { computeIndicators(); drawPriceChart(); } catch (e) { }
-        }
-        setInterval(() => { if (!document.hidden && candles.length) loadAlphaTF(); }, 30000);
-
-        function candleIndexAt(t) {
-            if (!candles.length || t < candles[0].t) return -1;
-            let lo = 0, hi = candles.length - 1;
-            while (lo < hi) { const m = (lo + hi + 1) >> 1; if (candles[m].t <= t) lo = m; else hi = m - 1; }
-            return lo;
-        }
-        function alphaSignals() {
-            const out = [];
-            AT_TFS.forEach(([tf, lab, ms, key]) => {
-                if (!chartCfg[key]) return;
-                const d = tf === chartCfg.interval ? candles : (ATX[tf] && ATX[tf].sym === chartCfg.symbol ? ATX[tf].data : null);
-                if (!d || d.length < AT_PERIOD + 5) return;
-                calcAlphaTrend(d, AT_PERIOD, AT_COEFF).sigs.forEach(sg => {
-                    const idx = candleIndexAt(d[sg.i].t + ms - 1);        // sinyal mumunun kapanışının düştüğü grafik mumu
-                    if (idx >= 0) out.push({ idx, tf, label: lab, dir: sg.dir, price: d[sg.i].c });
-                });
-            });
+        // ============================================================================
+        // AlphaTrend Pro (alpha_st_v3.txt) — grafik zaman diliminde çalışır
+        // AT: ATR = SMA(TR, ap); RSI(close, ap) >= 50 ise yukarı bant, değilse aşağı bant.
+        // Sinyal: AT, 2 mum öncesini keser. Pozisyon: giriş = kapanış, TP = %tpPct, ters sinyalde "TP YOK".
+        // Trend devamı: EMA geri çekilmesi + ADX + uzun EMA filtresi.
+        // ============================================================================
+        function rmaSeries(src, len, from) {            // Pine ta.rma (SMA ile başlatılır)
+            const out = new Array(src.length).fill(NaN);
+            if (src.length < from + len) return out;
+            let sum = 0;
+            for (let i = from; i < from + len; i++) sum += src[i];
+            let v = sum / len; out[from + len - 1] = v;
+            for (let i = from + len; i < src.length; i++) { v = (v * (len - 1) + src[i]) / len; out[i] = v; }
             return out;
         }
 
-        function drawAlphaLayer(ctx, sigs, start, end, X, Y, padT) {
+        function calcDmi(data, len) {                   // Pine ta.dmi(len, len)
+            const n = data.length, pdm = new Array(n).fill(0), mdm = new Array(n).fill(0), tr = new Array(n).fill(0);
+            for (let i = 1; i < n; i++) {
+                const up = data[i].h - data[i - 1].h, dn = data[i - 1].l - data[i].l;
+                pdm[i] = up > dn && up > 0 ? up : 0;
+                mdm[i] = dn > up && dn > 0 ? dn : 0;
+                tr[i] = Math.max(data[i].h - data[i].l, Math.abs(data[i].h - data[i - 1].c), Math.abs(data[i].l - data[i - 1].c));
+            }
+            const rt = rmaSeries(tr, len, 1), rp = rmaSeries(pdm, len, 1), rm = rmaSeries(mdm, len, 1);
+            const plus = new Array(n).fill(NaN), minus = new Array(n).fill(NaN), dx = new Array(n).fill(NaN);
+            for (let i = 0; i < n; i++) {
+                if (isNaN(rt[i])) continue;
+                plus[i] = 100 * rp[i] / rt[i]; minus[i] = 100 * rm[i] / rt[i];
+                const sum = plus[i] + minus[i];
+                dx[i] = Math.abs(plus[i] - minus[i]) / (sum === 0 ? 1 : sum);
+            }
+            const first = dx.findIndex(v => !isNaN(v));
+            const adx = first < 0 ? dx : rmaSeries(dx, len, first).map(v => 100 * v);
+            return { plus, minus, adx };
+        }
+
+        function calcAlphaPro(data) {
+            const P = AT3, n = data.length;
+            const res = { at: new Array(n).fill(NaN), ema: new Array(n).fill(NaN), labels: [], stats: null };
+            if (n < P.ap + 5) return res;
+            const at = res.at, close = data.map(c => c.c);
+            const tr = data.map((c, i) => i === 0 ? c.h - c.l : Math.max(c.h - c.l, Math.abs(c.h - data[i - 1].c), Math.abs(c.l - data[i - 1].c)));
+            const rsi = calcRsi(close, P.ap);
+            const pull = calcEma(close, P.emaLen), trendE = calcEma(close, P.trendLen);
+            const dmi = calcDmi(data, 14);
+            res.ema = pull;
+
+            const DAY = 86400000, dayOf = t => Math.floor(t / DAY) * DAY;
+            const trades = [];                          // { day, result: null | 'tp' | 'notp' }
+            let trSum = 0, lastBuy = null, lastSell = null;
+            let trendDir = 0, reCount = 0, position = 0, entryPrice = NaN, target = NaN, entryBar = -1, lastExitBar = null, cur = null;
+            const lab = (idx, price, side, color, ...lines) => res.labels.push({ idx, price, side, color, lines });
+
+            for (let i = 0; i < n; i++) {
+                const c = data[i];
+                trSum += tr[i]; if (i >= P.ap) trSum -= tr[i - P.ap];
+                const atr = i >= P.ap - 1 ? trSum / P.ap : NaN;
+                const prev = i > 0 && !isNaN(at[i - 1]) ? at[i - 1] : c.c;          // nz(AlphaTrend[1], close)
+                if (!isNaN(atr)) {
+                    const upT = c.l - atr * P.coeff, dnT = c.h + atr * P.coeff;
+                    at[i] = rsi[i] >= 50 ? Math.max(upT, prev) : Math.min(dnT, prev);
+                }
+
+                // crossover / crossunder(AT, AT[2])
+                const buy = i >= 3 && at[i] > at[i - 2] && at[i - 1] <= at[i - 3];
+                const sell = i >= 3 && at[i] < at[i - 2] && at[i - 1] >= at[i - 3];
+                let longSignal = false, shortSignal = false;
+                if (buy) longSignal = lastBuy !== null && lastSell !== null && (i - 1 - lastBuy) > (i - lastSell);
+                if (sell) shortSignal = lastSell !== null && lastBuy !== null && (i - 1 - lastSell) > (i - lastBuy);
+                if (buy) lastBuy = i;
+                if (sell) lastSell = i;
+
+                if (longSignal) { trendDir = 1; reCount = 0; }
+                if (shortSignal) { trendDir = -1; reCount = 0; }
+
+                // TP kontrolü
+                if (position === 1 && i > entryBar && c.h >= target) {
+                    lab(i, target, 'above', '#4caf50', 'LONG TP', formatPrice(target));
+                    cur.result = 'tp'; lastExitBar = i; position = 0;
+                }
+                if (position === -1 && i > entryBar && c.l <= target) {
+                    lab(i, target, 'below', '#4caf50', 'SHORT TP', formatPrice(target));
+                    cur.result = 'tp'; lastExitBar = i; position = 0;
+                }
+                // Ters sinyal = TP YOK
+                if (position === 1 && shortSignal) { lab(i, c.h, 'above', '#ff9800', 'TP YOK'); cur.result = 'notp'; position = 0; }
+                if (position === -1 && longSignal) { lab(i, c.l, 'below', '#ff9800', 'TP YOK'); cur.result = 'notp'; position = 0; }
+
+                // Trend devamı girişi
+                const canRe = P.useRe && position === 0 && !longSignal && !shortSignal &&
+                    (P.maxRe === 0 || reCount < P.maxRe) && (i - (lastExitBar === null ? i : lastExitBar)) >= P.cooldown;
+                const adxL = !P.useADX || (dmi.adx[i] >= P.adxMin && dmi.plus[i] > dmi.minus[i]);
+                const adxS = !P.useADX || (dmi.adx[i] >= P.adxMin && dmi.minus[i] > dmi.plus[i]);
+                const emaL = !P.useTrendEMA || (c.c > trendE[i] && i >= 3 && trendE[i] > trendE[i - 3]);
+                const emaS = !P.useTrendEMA || (c.c < trendE[i] && i >= 3 && trendE[i] < trendE[i - 3]);
+                const reLong = canRe && trendDir === 1 && c.l <= pull[i] && c.c > pull[i] && c.c > c.o && c.c > at[i] && adxL && emaL;
+                const reShort = canRe && trendDir === -1 && c.h >= pull[i] && c.c < pull[i] && c.c < c.o && c.c < at[i] && adxS && emaS;
+                if (reLong || reShort) reCount++;
+
+                if (position === 0 && (longSignal || reLong)) {
+                    position = 1; entryPrice = c.c; target = entryPrice * (1 + P.tpPct / 100); entryBar = i;
+                    cur = { day: dayOf(c.t), result: null }; trades.push(cur);
+                    lab(i, c.l, 'below', '#4caf50', reLong ? 'LONG DEVAM' : 'LONG', 'Giriş: ' + formatPrice(entryPrice));
+                }
+                if (position === 0 && (shortSignal || reShort)) {
+                    position = -1; entryPrice = c.c; target = entryPrice * (1 - P.tpPct / 100); entryBar = i;
+                    cur = { day: dayOf(c.t), result: null }; trades.push(cur);
+                    lab(i, c.h, 'above', '#ff5252', reShort ? 'SHORT DEVAM' : 'SHORT', 'Giriş: ' + formatPrice(entryPrice));
+                }
+            }
+
+            // Son 7 gün istatistiği (pozisyonun açıldığı güne yazılır, UTC)
+            const lastDay = dayOf(data[n - 1].t), days = [];
+            for (let k = 6; k >= 0; k--) days.push({ key: lastDay - k * DAY, opened: 0, tp: 0, noTp: 0 });
+            trades.forEach(t => {
+                const d = days.find(x => x.key === t.day); if (!d) return;
+                d.opened++; if (t.result === 'tp') d.tp++; else if (t.result === 'notp') d.noTp++;
+            });
+            res.stats = {
+                days,
+                total: days.reduce((a, d) => ({ opened: a.opened + d.opened, tp: a.tp + d.tp, noTp: a.noTp + d.noTp }), { opened: 0, tp: 0, noTp: 0 })
+            };
+            return res;
+        }
+
+        function drawAlphaLayer(ctx, A, start, end, X, Y, padT) {
+            const at = A.at;
+            // AlphaTrend çizgisi (yükselirse yeşil, değilse kırmızı)
+            ctx.lineWidth = 2;
+            for (let i = Math.max(1, start); i < end; i++) {
+                if (isNaN(at[i]) || isNaN(at[i - 1])) continue;
+                ctx.strokeStyle = at[i] > at[i - 1] ? '#4caf50' : '#ff5252';
+                ctx.beginPath(); ctx.moveTo(X(i - 1), Y(at[i - 1])); ctx.lineTo(X(i), Y(at[i])); ctx.stroke();
+            }
+            // Geri çekilme EMA
+            if (AT3.useRe && AT3.showEMA) {
+                ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 1; ctx.beginPath();
+                for (let i = start; i < end; i++) i === start ? ctx.moveTo(X(i), Y(A.ema[i])) : ctx.lineTo(X(i), Y(A.ema[i]));
+                ctx.stroke();
+            }
+            // Etiketler
             ctx.font = 'bold 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             const stack = {};
-            sigs.forEach(e => {
+            A.labels.forEach(e => {
                 if (e.idx < start || e.idx >= end) return;
-                const c = candles[e.idx], x = X(e.idx), k = e.idx + '|' + e.dir, st = stack[k] = (stack[k] || 0) + 1;
-                const bg = e.tf === '15m' ? (e.dir === 1 ? '#65a30d' : '#dc2626') : (e.dir === 1 ? '#0891b2' : '#9f1239');
-                const t1 = e.label + (e.dir === 1 ? ' LONG' : ' SHORT'), t2 = 'Giriş: ' + formatPrice(e.price);
-                const w = Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width) + 10, h = 26;
-                const y = e.dir === 1 ? Y(c.l) + 8 + h / 2 + (st - 1) * (h + 3) : Y(c.h) - 8 - h / 2 - (st - 1) * (h + 3);
-                ctx.fillStyle = bg; ctx.beginPath();
+                const x = X(e.idx), k = e.idx + '|' + e.side, off = stack[k] || 0, up = e.side === 'below';   // 'below' = ok yukarı bakar
+                const h = e.lines.length * 12 + 2, w = Math.max(...e.lines.map(t => ctx.measureText(t).width)) + 10;
+                const y = up ? Y(e.price) + 8 + h / 2 + off : Y(e.price) - 8 - h / 2 - off;
+                stack[k] = off + h + 3;
+                ctx.fillStyle = e.color; ctx.beginPath();
                 if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, 4); else ctx.rect(x - w / 2, y - h / 2, w, h);
                 ctx.fill();
-                ctx.beginPath(); ctx.moveTo(x - 3, e.dir === 1 ? y - h / 2 : y + h / 2); ctx.lineTo(x + 3, e.dir === 1 ? y - h / 2 : y + h / 2); ctx.lineTo(x, e.dir === 1 ? y - h / 2 - 4 : y + h / 2 + 4); ctx.fill();
-                ctx.fillStyle = '#fff'; ctx.fillText(t1, x, y - 6); ctx.fillText(t2, x, y + 6);
+                if (!off) {
+                    const ey = up ? y - h / 2 : y + h / 2;
+                    ctx.beginPath(); ctx.moveTo(x - 3, ey); ctx.lineTo(x + 3, ey); ctx.lineTo(x, up ? ey - 4 : ey + 4); ctx.fill();
+                }
+                ctx.fillStyle = '#fff';
+                e.lines.forEach((t, n) => ctx.fillText(t, x, y - (e.lines.length - 1) * 6 + n * 12));
             });
             ctx.textAlign = 'left'; ctx.fillStyle = '#a3e635';
-            ctx.fillText(`AlphaTrend ${AT_PERIOD} · ${String(AT_COEFF).replace('.', ',')} · ${[chartCfg.at15 ? '15M' : '', chartCfg.at60 ? '1H' : ''].filter(Boolean).join(' + ') || 'kapalı'}`, 6, padT + 8);
+            ctx.fillText(`AlphaTrend Pro ${AT3.ap} · ${String(AT3.coeff).replace('.', ',')} · TP %${String(AT3.tpPct).replace('.', ',')}`, 6, padT + 8);
+            ctx.font = '10px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        }
+
+        // Sağ üstte 7 günlük istatistik tablosu
+        function drawAlphaTable(ctx, st, plotW, padT) {
+            if (!st) return;
+            const cw = [40, 46, 30, 46], rh = 13, tw = cw.reduce((a, b) => a + b, 0), x0 = plotW - tw - 3, y0 = padT + 18;
+            const rows = [['GÜN', 'AÇILAN', 'TP', 'TP YOK']];
+            st.days.forEach(d => rows.push([new Date(d.key).toLocaleDateString('tr-TR', { timeZone: 'UTC', day: '2-digit', month: '2-digit' }), d.opened, d.tp, d.noTp]));
+            rows.push(['TOPLAM', st.total.opened, st.total.tp, st.total.noTp]);
+            const bg = r => {
+                if (r === 0) return ['#2d323c', '#2d323c', '#146e41', '#aa5f0f'];
+                if (r === rows.length - 1) return ['#414655', '#414655', '#4caf50', '#ff9800'];
+                return ['#232832', '#232832', '#145a37', '#824b0f'];
+            };
+            ctx.save(); ctx.globalAlpha = 0.93; ctx.font = 'bold 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            rows.forEach((row, r) => {
+                let x = x0;
+                row.forEach((v, c) => {
+                    ctx.fillStyle = bg(r)[c]; ctx.fillRect(x, y0 + r * rh, cw[c], rh);
+                    ctx.strokeStyle = '#787b86'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y0 + r * rh + 0.5, cw[c], rh);
+                    ctx.fillStyle = '#fff'; ctx.fillText(String(v), x + cw[c] / 2, y0 + r * rh + rh / 2 + 0.5);
+                    x += cw[c];
+                });
+            });
+            ctx.restore();
             ctx.font = '10px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         }
 
@@ -1552,7 +1649,7 @@ main{padding-top:4px!important}
                 bands: calcFibBands(candles, FB_LEN),
                 fib: calcPeriodicFib(candles, chartCfg.period, chartCfg.shift),
                 macd: calcMacd(candles.map(c => c.c)),
-                alpha: alphaSignals()
+                alpha: calcAlphaPro(candles)
             };
         }
 
@@ -1664,7 +1761,8 @@ main{padding-top:4px!important}
                 ctx.fillRect(X(i) - bodyW / 2, Y(Math.max(c.o, c.c)), bodyW, Math.max(1, Math.abs(Y(c.o) - Y(c.c))));
             }
 
-            if (ind.alpha) drawAlphaLayer(ctx, ind.alpha, start, end, X, Y, padT);
+            if (chartCfg.at && ind.alpha) drawAlphaLayer(ctx, ind.alpha, start, end, X, Y, padT);
+            if (chartCfg.attbl && ind.alpha) drawAlphaTable(ctx, ind.alpha.stats, plotW, padT);
             drawAlarmLines(ctx, Y, plotW, padT, plotH);
 
             ctx.restore();
@@ -2171,7 +2269,6 @@ main{padding-top:4px!important}
                 candles = raw.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] }));
                 startLive();
                 computeIndicators();
-                loadAlphaTF();
                 loadAnalysis();
                 const note = chartCfg.fib && !ind.fib.length ? ' · Fib için veri yetersiz, daha büyük zaman dilimi seçin' : '';
                 setChartStatus(`${symbol} · ${interval} · ${new Date().toLocaleTimeString('tr-TR')}${note}`);
@@ -2200,7 +2297,6 @@ main{padding-top:4px!important}
             } else {
                 computeIndicators();
                 drawPriceChart();
-                if (key === 'at15' || key === 'at60') loadAlphaTF();
             }
         }
 
@@ -2212,7 +2308,7 @@ main{padding-top:4px!important}
             ['symbol', 'interval', 'period', 'shift'].forEach(k => {
                 document.getElementById(`chart-${k}`).value = chartCfg[k];
             });
-            ['fib', 'bands', 'macd', 'at15', 'at60'].forEach(k => {
+            ['fib', 'bands', 'macd', 'at', 'attbl'].forEach(k => {
                 const btn = document.getElementById(`toggle-${k}`);
                 btn.style.opacity = chartCfg[k] ? '1' : '0.4';
                 btn.setAttribute('aria-pressed', chartCfg[k]);
