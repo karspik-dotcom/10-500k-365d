@@ -319,7 +319,7 @@ main{padding-top:4px!important}
             <div class="flex items-center gap-1.5">
                 <button id="toggle-fib" onclick="toggleIndicator('fib')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#fbbf24">Periodic Fib</button>
                 <button id="toggle-macd" onclick="toggleIndicator('macd')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#34d399">MACD</button>
-                <button id="toggle-at" onclick="toggleIndicator('at')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#a3e635">Alpha v3</button>
+                <button id="toggle-at" onclick="toggleIndicator('at')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#a3e635">Alpha v4</button>
                 <button id="toggle-atorig" onclick="toggleIndicator('atorig')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#38bdf8">AT</button>
                 <button id="toggle-attbl" onclick="toggleIndicator('attbl')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#fb923c">7G Tablo</button>
                 <span class="flex-1"></span>
@@ -1375,14 +1375,14 @@ main{padding-top:4px!important}
         }
 
         // ============================================================================
-        // GRAFİK + İNDİKATÖRLER (Periodic Auto Fibonacci, MACD, Alpha v3, AT)
+        // GRAFİK + İNDİKATÖRLER (Periodic Auto Fibonacci, MACD, Alpha v4, AT)
         // ============================================================================
                 const FIB_RATIOS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
         const FIB_COLORS = ['#94a3b8', '#f87171', '#fbbf24', '#4ade80', '#2dd4bf', '#60a5fa', '#94a3b8'];
         const CHART_DEFAULTS = { symbol: 'BTCUSDT', interval: '1h', period: 'W', shift: 0, fib: true, macd: true, at: true, attbl: true, atorig: false };
-        // Alpha v3 (alpha_st_v3) ayarları
+        // Alpha v4 (alpha_st_v4) ayarları — Pine varsayılanları: Period 8, Multiplier 0.8, TP %0.74, ADX >= 25
         const ATO = { coeff: 1, ap: 14, noVol: false };   // AT (orijinal AlphaTrend, KivancOzbilgic) ayarları
-        const AT3 = { ap: 8, coeff: 0.8, tpPct: 0.5, emaLen: 13, maxRe: 1, cooldown: 2, adxMin: 20, trendLen: 50, useRe: true, useADX: true, useTrendEMA: true, showEMA: true };
+        const AT3 = { ap: 8, coeff: 0.8, tpPct: 0.74, emaLen: 13, maxRe: 1, cooldown: 2, adxMin: 25, trendLen: 50, useRe: true, useADX: true, useTrendEMA: true, showEMA: true };
 
         let chartCfg = { ...CHART_DEFAULTS };
         let candles = [], ind = null;
@@ -1424,7 +1424,7 @@ main{padding-top:4px!important}
         }
 
         // ============================================================================
-        // Alpha v3 (alpha_st_v3.txt) — grafik zaman diliminde çalışır
+        // Alpha v4 (alpha_st_v4.txt) — grafik zaman diliminde çalışır
         // AT: ATR = SMA(TR, ap); RSI(close, ap) >= 50 ise yukarı bant, değilse aşağı bant.
         // Sinyal: AT, 2 mum öncesini keser. Pozisyon: giriş = kapanış, TP = %tpPct, ters sinyalde "TP YOK".
         // Trend devamı: EMA geri çekilmesi + ADX + uzun EMA filtresi.
@@ -1460,6 +1460,33 @@ main{padding-top:4px!important}
             return { plus, minus, adx };
         }
 
+        // Mum içi hafıza (Pine'daki varip karşılığı): canlı mumda giriş fiyatını sabitler, iptal edilen sinyalleri ve nedenini tutar.
+        const ALM = { key: '', t: 0, lockL: NaN, lockS: NaN, dir: 0, re: false, reason: '', cancelNow: null, cancels: [] };
+        function ivMs(iv) {
+            const m = /^(\d+)([mhdwM])$/.exec(iv || ''); if (!m) return 0;
+            return +m[1] * { m: 60e3, h: 3600e3, d: 86400e3, w: 604800e3, M: 2678400e3 }[m[2]];
+        }
+        function alphaCancelReason(P, isLong, re, k) {           // Pine "İPTAL EDİLEN SİNYAL" bölümü
+            const f1 = v => v.toFixed(1).replace('.', ',');
+            const r = [];
+            if (re) {
+                if (isLong ? k.l > k.pull : k.h < k.pull) r.push('EMA teması kayboldu');
+                if (isLong ? k.c <= k.pull : k.c >= k.pull) r.push(isLong ? 'Fiyat EMA üstünde kalamadı' : 'Fiyat EMA altında kalamadı');
+                if (isLong ? k.c <= k.o : k.c >= k.o) r.push(isLong ? 'Mum yeşil değil' : 'Mum kırmızı değil');
+                if (isLong ? k.c <= k.at : k.c >= k.at) r.push(isLong ? 'Fiyat AlphaTrend üstünde değil' : 'Fiyat AlphaTrend altında değil');
+                if (P.useADX && k.adx < P.adxMin) r.push('ADX zayıfladı: ' + f1(k.adx));
+                if (P.useADX && (isLong ? k.pdi <= k.mdi : k.mdi <= k.pdi)) r.push('DMI yönü ters döndü');
+                if (P.useTrendEMA && (isLong ? k.c <= k.trendE : k.c >= k.trendE)) r.push("Fiyat uzun EMA'nın ters tarafında");
+                if (P.useTrendEMA && (isLong ? k.trendE <= k.trendE3 : k.trendE >= k.trendE3)) r.push('Uzun EMA eğimi bozuldu');
+            } else {
+                if (isLong && k.mom < 50) r.push('RSI 50 altına indi: ' + f1(k.mom));
+                else if (!isLong && k.mom >= 50) r.push('RSI 50 üstüne çıktı: ' + f1(k.mom));
+                else r.push(isLong ? 'Dip/ATR değişti' : 'Tepe/ATR değişti');
+                r.push('AlphaTrend kesişimi kayboldu');
+            }
+            return r.length ? r : ['Sinyal koşulu kayboldu'];
+        }
+
         function calcAlphaPro(data) {
             const P = AT3, n = data.length;
             const res = { at: new Array(n).fill(NaN), ema: new Array(n).fill(NaN), labels: [], stats: null };
@@ -1470,6 +1497,25 @@ main{padding-top:4px!important}
             const pull = calcEma(close, P.emaLen), trendE = calcEma(close, P.trendLen);
             const dmi = calcDmi(data, 14);
             res.ema = pull;
+
+            // --- Mum içi hafıza kurulumu ---
+            const last = n - 1, lastC = data[last], key = chartCfg.symbol + '|' + chartCfg.interval;
+            const ivm = ivMs(chartCfg.interval), forming = ivm > 0 && Date.now() < lastC.t + ivm;
+            if (ALM.key !== key) { Object.assign(ALM, { key, t: 0, lockL: NaN, lockS: NaN, dir: 0, re: false, reason: '', cancelNow: null, cancels: [] }); }
+            if (ALM.t !== lastC.t) {                         // yeni mum: önceki mumun iptalini geçmişe al, hafızayı sıfırla
+                if (ALM.cancelNow) { ALM.cancels.push(ALM.cancelNow); if (ALM.cancels.length > 300) ALM.cancels.shift(); }
+                Object.assign(ALM, { t: lastC.t, lockL: NaN, lockS: NaN, dir: 0, re: false, reason: '', cancelNow: null });
+            }
+            let openedLast = false;
+            // Son mumda ilk sinyal anındaki fiyat kilitlenir; mum içinde değişmez. Geçmiş mumlarda giriş = kapanış.
+            const lockPx = (dir, px, re, i) => {
+                if (i !== last) return px;
+                openedLast = true;
+                const k = dir === 1 ? 'lockL' : 'lockS';
+                if (isNaN(ALM[k])) ALM[k] = px;
+                ALM.dir = dir; ALM.re = re; ALM.reason = ''; ALM.cancelNow = null;
+                return ALM[k];
+            };
 
             const DAY = 86400000, dayOf = t => Math.floor(t / DAY) * DAY;
             const trades = [];                          // { day, result: null | 'tp' | 'notp' }
@@ -1524,16 +1570,33 @@ main{padding-top:4px!important}
                 if (reLong || reShort) reCount++;
 
                 if (position === 0 && (longSignal || reLong)) {
-                    position = 1; entryPrice = c.c; target = entryPrice * (1 + P.tpPct / 100); entryBar = i;
+                    position = 1; entryPrice = lockPx(1, c.c, reLong, i); target = entryPrice * (1 + P.tpPct / 100); entryBar = i;
                     cur = { day: dayOf(c.t), result: null }; trades.push(cur);
                     lab(i, c.l, 'below', '#4caf50', reLong ? 'LONG DEVAM' : 'LONG', 'Giriş: ' + formatPrice(entryPrice));
                 }
                 if (position === 0 && (shortSignal || reShort)) {
-                    position = -1; entryPrice = c.c; target = entryPrice * (1 - P.tpPct / 100); entryBar = i;
+                    position = -1; entryPrice = lockPx(-1, c.c, reShort, i); target = entryPrice * (1 - P.tpPct / 100); entryBar = i;
                     cur = { day: dayOf(c.t), result: null }; trades.push(cur);
                     lab(i, c.h, 'above', '#ff5252', reShort ? 'SHORT DEVAM' : 'SHORT', 'Giriş: ' + formatPrice(entryPrice));
                 }
             }
+
+            // İptal edilen sinyal: bu mumda sinyal vardı, şu an yok ve mum henüz kapanmadı
+            if (forming && ALM.t === lastC.t && ALM.dir !== 0 && !openedLast) {
+                const isLong = ALM.dir === 1;
+                if (!ALM.reason) {                           // neden iptal anında bir kez belirlenir ve sabit kalır
+                    ALM.reason = alphaCancelReason(P, isLong, ALM.re, {
+                        o: lastC.o, h: lastC.h, l: lastC.l, c: lastC.c, pull: pull[last], trendE: trendE[last], trendE3: trendE[last - 3],
+                        adx: dmi.adx[last], pdi: dmi.plus[last], mdi: dmi.minus[last], at: at[last], mom: rsi[last]
+                    });
+                }
+                ALM.cancelNow = { t: lastC.t, isLong, re: ALM.re, price: isLong ? ALM.lockL : ALM.lockS, reason: ALM.reason };
+            }
+            [...ALM.cancels, ...(ALM.cancelNow ? [ALM.cancelNow] : [])].forEach(cn => {
+                const idx = data.findIndex(c => c.t === cn.t); if (idx < 0) return;
+                lab(idx, cn.isLong ? data[idx].l : data[idx].h, cn.isLong ? 'below' : 'above', '#787b86',
+                    (cn.isLong ? 'LONG' : 'SHORT') + (cn.re ? ' DEVAM' : '') + ' İPTAL', 'Giriş: ' + formatPrice(cn.price), 'Neden:', ...cn.reason.map(x => '• ' + x));
+            });
 
             // Son 7 gün istatistiği (pozisyonun açıldığı güne yazılır, UTC)
             const lastDay = dayOf(data[n - 1].t), days = [];
@@ -1551,7 +1614,7 @@ main{padding-top:4px!important}
 
         function drawAlphaLayer(ctx, A, start, end, X, Y, padT) {
             const at = A.at;
-            // Alpha v3 çizgisi (yükselirse yeşil, değilse kırmızı)
+            // Alpha v4 çizgisi (yükselirse yeşil, değilse kırmızı)
             ctx.lineWidth = 2;
             for (let i = Math.max(1, start); i < end; i++) {
                 if (isNaN(at[i]) || isNaN(at[i - 1])) continue;
@@ -1584,7 +1647,7 @@ main{padding-top:4px!important}
                 e.lines.forEach((t, n) => ctx.fillText(t, x, y - (e.lines.length - 1) * 6 + n * 12));
             });
             ctx.textAlign = 'left'; ctx.fillStyle = '#a3e635';
-            ctx.fillText(`Alpha v3 ${AT3.ap} · ${String(AT3.coeff).replace('.', ',')} · TP %${String(AT3.tpPct).replace('.', ',')}`, 6, padT + 8);
+            ctx.fillText(`Alpha v4 ${AT3.ap} · ${String(AT3.coeff).replace('.', ',')} · TP %${String(AT3.tpPct).replace('.', ',')}`, 6, padT + 8);
             ctx.font = '10px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         }
 
