@@ -149,6 +149,9 @@ header{background:#000!important;border-bottom:1px solid #1c1c1c!important;backd
 #chartSection{background:#000!important;border:0!important;padding:0!important}
 #chart-symbol{background:transparent!important;border:0!important;border-bottom:1px solid #2a2a2a!important;border-radius:0!important;font-weight:700!important;max-width:104px}
 #chart-interval{display:none!important}
+#symChips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}#symChips::-webkit-scrollbar{display:none}
+#symChips button{flex:0 0 auto;background:#0f172a;border:1px solid #334155;color:#94a3b8;font-size:12px;font-weight:600;padding:4px 8px;border-radius:999px}
+#symChips button.on{background:rgba(16,185,129,.2);border-color:rgba(16,185,129,.5);color:#6ee7b7}
 #ivChips{display:flex;gap:22px;align-items:center;margin-left:auto;padding-right:2px}
 #ivChips button{background:none!important;border:0!important;border-bottom:1px solid transparent!important;color:#6b6b6b!important;font-size:12px;padding:6px 0;border-radius:0!important}
 #ivChips button.on{color:#fff!important;border-bottom-color:#fff!important}
@@ -310,12 +313,12 @@ main{padding-top:4px!important}
 <section id="chartSection" class="bg-slate-950 border-b border-slate-800/80 px-2 py-2.5">
         <div class="max-w-lg mx-auto space-y-2">
             <div class="flex items-center gap-1.5">
-                <input id="chart-symbol" onchange="changeChartSetting('symbol', this.value)" aria-label="Sembol" autocapitalize="characters" class="flex-1" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0">
-                <select id="chart-interval" onchange="changeChartSetting('interval', this.value)" aria-label="Zaman dilimi" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0"><option value="5m">5dk</option><option value="15m">15dk</option><option value="1h">1s</option><option value="4h">4s</option><option value="1d">1G</option></select><div id="ivChips"></div>
+                <input id="chart-symbol" onchange="changeChartSetting('symbol', this.value)" aria-label="Sembol" list="symList" placeholder="Sembol yaz (ör: DOGE)" autocomplete="off" autocapitalize="characters" class="flex-1" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0">
+                <select id="chart-interval" onchange="changeChartSetting('interval', this.value)" aria-label="Zaman dilimi" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0"><option value="15m">15dk</option><option value="30m">30dk</option><option value="45m">45dk</option><option value="1h">1s</option><option value="4h">4s</option><option value="1d">1G</option></select><div id="ivChips"></div>
                 
                 
             </div>
-            <div class="flex items-center gap-1.5"><select id="chart-period" onchange="changeChartSetting('period', this.value)" aria-label="Fibonacci periyodu" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0"><option value="D">Fib: Günlük</option><option value="W">Fib: Haftalık</option><option value="M">Fib: Aylık</option></select><select id="chart-shift" onchange="changeChartSetting('shift', this.value)" aria-label="Fibonacci kaydırma" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 6px;font-size:12px;color:#e2e8f0;min-width:0"><option value="0">Kaydırma 0</option><option value="1">Kaydırma 1</option><option value="2">Kaydırma 2</option></select></div>
+            <div class="flex items-center gap-1.5"><div id="symChips" style="flex:1 1 0;min-width:0"></div><select id="chart-period" onchange="changeChartSetting('period', this.value)" aria-label="Fibonacci periyodu" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 4px;font-size:12px;color:#e2e8f0;min-width:0;flex-shrink:0"><option value="D">Fib: Gün</option><option value="W">Fib: Hafta</option><option value="M">Fib: Ay</option></select><select id="chart-shift" onchange="changeChartSetting('shift', this.value)" aria-label="Fibonacci kaydırma" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 4px;font-size:12px;color:#e2e8f0;min-width:0;flex-shrink:0"><option value="0">Kaydır 0</option><option value="1">Kaydır 1</option><option value="2">Kaydır 2</option></select></div><datalist id="symList"><option value="BTCUSDT"><option value="ETHUSDT"><option value="XRPUSDT"><option value="BNBUSDT"><option value="SOLUSDT"></datalist>
             <div class="flex items-center gap-1.5">
                 <button id="toggle-fib" onclick="toggleIndicator('fib')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#fbbf24">Periodic Fib</button>
                 <button id="toggle-macd" onclick="toggleIndicator('macd')" style="border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#1e293b;color:#34d399">MACD</button>
@@ -1462,6 +1465,36 @@ main{padding-top:4px!important}
 
         // Mum içi hafıza (Pine'daki varip karşılığı): canlı mumda giriş fiyatını sabitler, iptal edilen sinyalleri ve nedenini tutar.
         const ALM = { key: '', t: 0, lockL: NaN, lockS: NaN, dir: 0, re: false, reason: '', cancelNow: null, cancels: [] };
+
+        // ===== 45dk mum desteği: Binance 45m sunmaz, 15m mumlardan 3'lü birleştirilir =====
+        const IV45 = 45 * 60e3;
+        function srcIv(iv) { return iv === '45m' ? '15m' : iv; }
+        function limIv(iv, n) { return iv === '45m' ? Math.min(1500, n * 3) : n; }
+        let sub45 = new Map();
+        function agg45(arr, dropIncomplete) {      // arr: [{t,o,h,l,c,v}] 15dk, artan sıralı
+            const out = [], cnt = [];
+            for (const x of arr) {
+                const b = Math.floor(x.t / IV45) * IV45, l = out[out.length - 1];
+                if (l && l.t === b) { l.h = Math.max(l.h, x.h); l.l = Math.min(l.l, x.l); l.c = x.c; l.v += x.v || 0; cnt[cnt.length - 1]++; }
+                else { out.push({ t: b, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v || 0 }); cnt.push(1); }
+            }
+            if (out.length && cnt[0] < 3) { out.shift(); cnt.shift(); }              // eksik ilk mum
+            if (dropIncomplete && out.length && cnt[cnt.length - 1] < 3) out.pop();   // oluşmakta olan mum
+            return out;
+        }
+        function rawToCandles(raw, iv, dropIncomplete) {
+            const cs = raw.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] }));
+            if (iv !== '45m') return cs;
+            sub45 = new Map(cs.slice(-6).map(x => [x.t, x]));
+            return agg45(cs, dropIncomplete);
+        }
+        function sub45Merge(c) {                   // canlı 15dk mumu -> 45dk mumuna işle
+            sub45.set(c.t, c);
+            if (sub45.size > 9) sub45.delete(Math.min(...sub45.keys()));
+            const b = Math.floor(c.t / IV45) * IV45;
+            const parts = [...sub45.values()].filter(x => x.t >= b && x.t < b + IV45).sort((a, z) => a.t - z.t);
+            return agg45(parts.map(x => ({ ...x })), false)[0] || c;
+        }
         function ivMs(iv) {
             const m = /^(\d+)([mhdwM])$/.exec(iv || ''); if (!m) return 0;
             return +m[1] * { m: 60e3, h: 3600e3, d: 86400e3, w: 604800e3, M: 2678400e3 }[m[2]];
@@ -1996,7 +2029,7 @@ main{padding-top:4px!important}
             return { highs, lows };   // en yeniden eskiye
         }
 
-        const ANALYSIS_TF_LABEL = { '1m': '1 Dakika', '5m': '5 Dakika', '15m': '15 Dakika', '1h': '1 Saat', '4h': '4 Saat', '1d': '1 Gün', '1w': '1 Hafta' };
+        const ANALYSIS_TF_LABEL = { '1m': '1 Dakika', '5m': '5 Dakika', '15m': '15 Dakika', '30m': '30 Dakika', '45m': '45 Dakika', '1h': '1 Saat', '4h': '4 Saat', '1d': '1 Gün', '1w': '1 Hafta' };
         function intervalMinutes(iv) {
             const m = /^(\d+)([mhdw])$/.exec(iv || '');
             return m ? +m[1] * { m: 1, h: 60, d: 1440, w: 10080 }[m[2]] : 60;
@@ -2182,10 +2215,10 @@ main{padding-top:4px!important}
             analysisState.key = key; analysisState.t = Date.now();
             if (changed) document.getElementById('analysisBody').textContent = 'Analiz hesaplanıyor…';
             try {
-                const res = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=1000`);
+                const res = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${srcIv(interval)}&limit=${limIv(interval, 1000)}`);
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const now = Date.now();
-                const cs = (await res.json()).filter(r => r[6] < now).map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] }));
+                const cs = rawToCandles((await res.json()).filter(r => r[6] < now), interval, true);
                 if (seq !== analysisSeq) return;                 // sembol/zaman dilimi değişti, eski sonucu yok say
                 if (cs.length < 250) throw new Error('Yetersiz veri');
                 renderAnalysis(analyzeStrategy(cs, interval), symbol);
@@ -2392,12 +2425,13 @@ main{padding-top:4px!important}
             const { symbol, interval } = chartCfg;
             try {
                 // Binance USDT-M Futures klines
-                const res = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=1500`);
+                const res = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${srcIv(interval)}&limit=${limIv(interval, 1500)}`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const raw = await res.json();
                 if (seq !== loadSeq) return;            // eski istek, yok say
                 if (!Array.isArray(raw) || !raw.length) throw new Error('Veri yok');
-                candles = raw.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] }));
+                candles = rawToCandles(raw, interval, false);
+                if (!candles.length) throw new Error('Veri yok');
                 startLive();
                 computeIndicators();
                 loadAnalysis();
@@ -2413,7 +2447,10 @@ main{padding-top:4px!important}
         }
 
         function changeChartSetting(key, value) {
-            if (key === 'symbol') value = value.trim().toUpperCase() || CHART_DEFAULTS.symbol;
+            if (key === 'symbol') {
+                value = value.trim().toUpperCase().replace(/[\s\/\-_]/g, '') || CHART_DEFAULTS.symbol;
+                if (/^[A-Z0-9]{2,12}$/.test(value) && !/(USDT|USDC|BUSD)$/.test(value)) value += 'USDT';   // 'sol' yazınca SOLUSDT
+            }
             if (key === 'shift') value = Number(value);
             chartCfg[key] = value;
             appState.chart = { ...chartCfg };
@@ -2436,6 +2473,7 @@ main{padding-top:4px!important}
         }
 
         function syncChartControls() {
+            try { renderSymChips(); } catch (e) { }
             ['symbol', 'interval', 'period', 'shift'].forEach(k => {
                 document.getElementById(`chart-${k}`).value = chartCfg[k];
             });
@@ -2535,6 +2573,7 @@ main{padding-top:4px!important}
 
         function initChart() {
             chartCfg = { ...CHART_DEFAULTS, ...(appState.chart || {}) };
+            if (chartCfg.interval === '5m') chartCfg.interval = '15m';
             delete chartCfg.bands;                  // kaldırılan Fib Bands'in eski kayıtlı ayarı
             viewBars = appState.chartZoom || viewBars;
             syncChartControls();
@@ -2771,7 +2810,12 @@ main{padding-top:4px!important}
         }
 
         // ===== ZEN: zaman dilimi sekmeleri + başlıkta anlık fiyat =====
-        const IV_LIST = [['5m','5dk'],['15m','15dk'],['1h','1s'],['4h','4s'],['1d','1G']];
+        const IV_LIST = [['15m','15dk'],['30m','30dk'],['45m','45dk'],['1h','1s'],['4h','4s'],['1d','1G']];
+        const SYM_LIST = ['BTCUSDT', 'ETHUSDT', 'XRPUSDT', 'BNBUSDT', 'SOLUSDT'];
+        function renderSymChips() {
+            const box = document.getElementById('symChips'); if (!box) return;
+            box.innerHTML = SYM_LIST.map(v => `<button type="button" class="${chartCfg.symbol === v ? 'on' : ''}" onclick="changeChartSetting('symbol','${v}')">${v.replace('USDT', '')}</button>`).join('');
+        }
         function renderIvChips() {
             const box = document.getElementById('ivChips'); if (!box) return;
             box.innerHTML = IV_LIST.map(([v, l]) => `<button type="button" class="${chartCfg.interval === v ? 'on' : ''}" onclick="changeChartSetting('interval','${v}');renderIvChips()">${l}</button>`).join('');
@@ -2864,7 +2908,7 @@ main{padding-top:4px!important}
             if (liveWs && liveKey === key && liveWs.readyState <= 1) return;
             stopLive(); liveKey = key;
             try {
-                const ws = new WebSocket(`wss://fstream.binance.com/market/stream?streams=${symbol.toLowerCase()}@kline_${interval}`);
+                const ws = new WebSocket(`wss://fstream.binance.com/market/stream?streams=${symbol.toLowerCase()}@kline_${srcIv(interval)}`);
                 liveWs = ws;
                 ws.onmessage = e => { try { const m = JSON.parse(e.data), d = m.data || m; if (d && d.k) { lastWsMsg = Date.now(); applyKline(d.k); } } catch (_) { } };
                 ws.onclose = () => { if (liveWs === ws && liveKey === key) { liveTimer = setTimeout(startLive, 2000); } };
@@ -2877,7 +2921,8 @@ main{padding-top:4px!important}
         }
         function applyKline(k) {
             if (!k || !candles.length) return;
-            const c = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v || 0 }, last = candles[candles.length - 1];
+            let c = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v || 0 }; const last = candles[candles.length - 1];
+            if (chartCfg.interval === '45m') c = sub45Merge(c);
             const sameC = c.t === last.t, prevPx = last.c, pH = last.h, pL = last.l;
             if (sameC) candles[candles.length - 1] = c;
             else if (c.t > last.t) { candles.push(c); if (candles.length > 1600) candles.shift(); }
@@ -2897,7 +2942,7 @@ main{padding-top:4px!important}
             if (document.hidden || !candles.length || Date.now() - lastWsMsg < 4000) return;
             const { symbol, interval } = chartCfg;
             try {
-                const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=2`);
+                const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${srcIv(interval)}&limit=${interval === '45m' ? 4 : 2}`);
                 if (!r.ok) return;
                 const raw = await r.json();
                 if (symbol !== chartCfg.symbol || interval !== chartCfg.interval) return;
